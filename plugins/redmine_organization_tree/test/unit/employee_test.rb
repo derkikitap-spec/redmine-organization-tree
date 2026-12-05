@@ -31,6 +31,20 @@ class EmployeeTest < ActiveSupport::TestCase
     assert relation.errors.added?(:dn, :blank)
   end
 
+  def test_direct_reports_are_one_level_down_sorted_by_name
+    build_relation(user: User.find(4), manager: User.find(2)).save! # Robert
+    build_relation(user: User.find(3), manager: User.find(2)).save! # Dave
+    build_relation(user: User.find(7), manager: User.find(3)).save! # Dave'in astı, gelmemeli
+
+    assert_equal [3, 4], Employee.direct_reports_of(User.find(2)).map(&:user_id)
+  end
+
+  def test_direct_reports_skip_locked_users
+    build_relation(user: User.find(5), manager: User.find(2)).save! # kilitli kullanıcı
+
+    assert_empty Employee.direct_reports_of(User.find(2))
+  end
+
   private
 
   def build_relation(user:, manager: nil, dn: 'uid=test,ou=people,dc=kurum,dc=gov,dc=tr')

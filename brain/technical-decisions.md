@@ -16,6 +16,7 @@ Format: her karar tarihli, kısa ve gerekçeli. Değişen karar silinmez, üstü
 | 2026-12-05 | Hiyerarşi eklentinin kendi tablosu **`employees`**'ta tutulur (model `Employee`): her kullanıcının tek satırı, `manager_id` amirini gösterir (adjacency list, 1:N: bir kişinin tek amiri, bir amirin çok astı). | `users`'a `manager_id` kolonu; ayrı kenar tablosu (M:N, birden çok amir); closure table / nested set / path enumeration | AD'de `manager` tek değerli, yani gerçek ilişki 1:N. En sade model; alt ağaç birkaç bin kişi için bellekte hesaplanır. Closure/nested set sorguyu hızlandırır ama her senkronda yeniden hesap ister, bu ölçekte gereksiz karmaşa. |
 | 2026-12-05 | Dizindeki veri DB'ye **kopyalanır** (saatlik senkron); ağaç ve yetki kararı DB'deki kopyadan okunur. Senkronu `redmine_organization_tree:sync` rake task'ı yapar; K8s'te **CronJob** (`0 * * * *`) tetikler, geliştirmede elle `bin/sync`, ayrıca admin ekranında "Şimdi senkronla" butonu. | Her istekte LDAP'ı okuyup cache'lemek (DB'de tutmamak); Sidekiq/Redis iş kuyruğu; sunucunun cron'u | LDAP kapalıyken de ağaç ve yetki çalışır; hiç giriş yapmamış kişiler de ağaçta görünür ve iş atanabilir; admin ne senkronlandığını görür. Redmine'da zamanlayıcı yok; K8s'in kendi CronJob'u ek bileşen gerektirmez. |
 | 2026-12-05 | Senkron **tek transaction'da** çalışır: hata olursa hiçbir değişiklik kalmaz. | Kişi kişi kaydetmek | Yarıda kalan bir senkron yarım bir ağaç ve yanlış yetki kararları üretmesin. |
+| 2026-12-05 | Ağaç **açılır kapanır** ve kademe kademe yüklenir: sayfa kişinin doğrudan astlarıyla açılır, bir kişiye tıklanınca tek bir endpoint (`GET /organization_tree/employees/:id/direct_reports`) onun doğrudan astlarını HTML parça olarak döner. Bütün ağaç hiçbir zaman belleğe alınmaz; **cache yok**. | Bütün tabloyu okuyup bellekte ağaç kurmak + cache; JSON API + frontend | 100 bin kişide de her istek sadece gereken satırları çeker. Cache'in senkronla tutarlı tutulması ilk aşamada gereksiz karmaşa. HTML parça Redmine'ın kendi yöntemi, frontend build zinciri yok. |
 
 ## Onay bekleyen öneriler
 
@@ -51,7 +52,6 @@ plugins/redmine_organization_tree/
 │   ├── ldap/people_reader.rb                # LDAP'tan kişileri okur
 │   ├── ldap/person.rb                       # LDAP'taki bir kişi (sade nesne)
 │   ├── sync_from_directory.rb               # dizini Redmine'a senkronlar
-│   ├── tree.rb                              # ağaç, alt ağaç, döngüye dayanıklı (cache'li)
 │   └── task_visibility_rule.rb              # kim kimin görevlerini görebilir
 ├── app/controllers/organization_tree_controller.rb
 ├── app/views/...
