@@ -29,6 +29,10 @@ docker compose up -d --build
 
 - Redmine: http://localhost:3000 (ilk giriş `admin` / `admin`, Redmine şifre değiştirmeyi ister)
 - PostgreSQL (DBeaver vb.): `127.0.0.1:5433`, veritabanı ve kullanıcı `redmine`, şifre `.env`'de
+- OpenLDAP: `ldap://127.0.0.1:3389`, base DN `dc=kurum,dc=gov,dc=tr`. Anonim okuma kapalı.
+  - Salt okunur hesap: `cn=readonly,dc=kurum,dc=gov,dc=tr` (şifre `.env`'de `LDAP_READONLY_PASSWORD`)
+  - Yönetici: `cn=admin,dc=kurum,dc=gov,dc=tr` (şifre `.env`'de `LDAP_ADMIN_PASSWORD`)
+  - Deneme: `ldapsearch -x -H ldap://127.0.0.1:3389 -b dc=kurum,dc=gov,dc=tr -D cn=readonly,dc=kurum,dc=gov,dc=tr -W`
 - Eklenti klasörü container'a bağlı; kod değişiklikleri development modunda yeniden yüklenir.
 
 Durdurmak: `docker compose down` (veriler volume'larda kalır). Sıfırlamak: `docker compose down -v`.

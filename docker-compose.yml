@@ -38,6 +38,32 @@ services:
     ports:
       - "127.0.0.1:3000:3000"
 
+  # Kurumun Active Directory'sinin yerine geçen dizin sunucusu.
+  # Base DN: dc=kurum,dc=gov,dc=tr
+  ldap:
+    image: osixia/openldap:1.5.0
+    environment:
+      LDAP_ORGANISATION: Kurum
+      LDAP_DOMAIN: kurum.gov.tr
+      LDAP_ADMIN_PASSWORD: ${LDAP_ADMIN_PASSWORD:?.env içinde LDAP_ADMIN_PASSWORD tanımlı olmalı}
+      # Redmine ve sync'in bağlanacağı salt okunur hesap: cn=readonly,dc=kurum,dc=gov,dc=tr
+      LDAP_READONLY_USER: "true"
+      LDAP_READONLY_USER_USERNAME: readonly
+      LDAP_READONLY_USER_PASSWORD: ${LDAP_READONLY_PASSWORD:?.env içinde LDAP_READONLY_PASSWORD tanımlı olmalı}
+    volumes:
+      - ldap-data:/var/lib/ldap
+      - ldap-config:/etc/ldap/slapd.d
+    ports:
+      - "127.0.0.1:3389:389"   # makineden ldapsearch ile denemek için
+    healthcheck:
+      # Anonim okuma kapalı; sadece sunucunun cevap verip vermediğine (root DSE) bakılır.
+      test: ["CMD-SHELL", "ldapsearch -x -H ldap://localhost -b '' -s base namingContexts >/dev/null"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
 volumes:
   pgdata:
   redmine-files:
+  ldap-data:
+  ldap-config:
