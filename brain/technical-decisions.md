@@ -10,6 +10,8 @@ Format: her karar tarihli, kısa ve gerekçeli. Değişen karar silinmez, üstü
 |---|---|---|---|
 | 2026-12-05 | Eklenti **Ruby** ile, Redmine'ın kendi eklenti yapısıyla (`plugins/`) yazılır. | Redmine REST API'sini kullanan ayrı bir .NET servisi | Değerlendirmede "Redmine eklenti pratiklerine uyum" isteniyor. Ayrı servis eklenti sayılmaz; giriş ve yetkiyi iki yere bölerek riski artırır. |
 | 2026-12-05 | Lokal Kubernetes için **OrbStack'in kendi Kubernetes'i** kullanılır. | k3d, kind, minikube | OrbStack makinede zaten kurulu; ek kurulum yok, tek tıkla açılıyor, Lens bağlanabiliyor. CI'da (OrbStack yok) kind/k3d kullanılır. |
+| 2026-12-05 | Geçici seed verisi yok: dizin sunucusu (LDAP) en başta ayağa kalkar, sahte kurum doğrudan dizine yüklenir; eklenti baştan LDAP'a karşı geliştirilir. | Önce DB'ye seed, LDAP en sonda | Case hem girişin hem hiyerarşinin dizinden gelmesini istiyor; seed sonunda atılacak iş olurdu. Gerçek kaynağa karşı geliştirmek entegrasyon sorunlarını erken gösterir. |
+| 2026-12-05 | Lokal dizin sunucusu **OpenLDAP** (osixia imajı); sahte kurum bir **LDIF** dosyasıyla yüklenir. Kullanıcı adı niteliği (`uid` ↔ AD'de `sAMAccountName`) ayar olarak tutulur. | Samba AD; 389 DS; Node.js ile sahte LDAP sunucusu | En hızlı kurulum, veri repoda okunabilir bir dosyada. Sahte Node sunucusu LDAP protokolünü taklit etmek zorunda kalır ve kendi varsayımlarımıza karşı test etmiş oluruz. Gerçek AD'ye geçişte değişen ayardır, kod değil. |
 
 ## Onay bekleyen öneriler
 
