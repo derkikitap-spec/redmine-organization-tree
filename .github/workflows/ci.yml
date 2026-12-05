@@ -1,0 +1,37 @@
+# İskelet: lint + test + canlı imajın build'i.
+# İmajı registry'ye push ve deploy adımları sonraki adımlarda eklenecek.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Geçici .env oluştur
+        run: |
+          echo "POSTGRES_PASSWORD=$(openssl rand -hex 16)" > .env
+          echo "REDMINE_SECRET_KEY_BASE=$(openssl rand -hex 64)" >> .env
+
+      - name: Geliştirme imajını build et
+        run: docker compose build redmine
+
+      - name: Lint (rubocop)
+        run: bin/test lint
+
+      - name: Testler
+        run: bin/test
+
+  build:
+    runs-on: ubuntu-latest
+    needs: test
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Canlı imajı build et
+        run: docker build -t redmine-org-chart:${{ github.sha }} .
