@@ -9,7 +9,7 @@ Kurumun AD/LDAP dizinindeki amir-ast ilişkilerini okuyup Redmine ana sayfasınd
 ## Klasör yapısı
 
 ```
-plugins/redmine_org_chart/  # eklentinin kendisi (Ruby)
+plugins/redmine_organization_tree/  # eklentinin kendisi (Ruby)
 docker/redmine-dev/         # lokal geliştirme/test imajı (dev + test gem'leri)
 Dockerfile                  # canlı imaj: Redmine 6.1 + eklenti gömülü
 docker-compose.yml          # lokal ortam: Postgres + Redmine
@@ -65,5 +65,5 @@ bin/test lint   # rubocop, Redmine'ın kod stili kurallarıyla
 ## Canlı imaj
 
 ```bash
-docker build -t redmine-org-chart .
+docker build -t redmine-organization-tree .
 ```

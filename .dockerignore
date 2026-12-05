@@ -2,5 +2,5 @@
 .env
 brain
 docker
-plugins/redmine_org_chart/test
+plugins/redmine_organization_tree/test
 *.md

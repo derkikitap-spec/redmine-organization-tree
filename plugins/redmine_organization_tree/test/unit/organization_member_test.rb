@@ -2,7 +2,7 @@
 
 require_relative '../test_helper'
 
-class OrgChartRelationTest < ActiveSupport::TestCase
+class OrganizationMemberTest < ActiveSupport::TestCase
   fixtures :users
 
   def test_links_user_to_manager
@@ -34,6 +34,6 @@ class OrgChartRelationTest < ActiveSupport::TestCase
   private
 
   def build_relation(user:, manager: nil, dn: 'uid=test,ou=people,dc=kurum,dc=gov,dc=tr')
-    OrgChartRelation.new(user: user, manager: manager, dn: dn, synced_at: Time.current)
+    OrganizationMember.new(user: user, manager: manager, dn: dn, synced_at: Time.current)
   end
 end

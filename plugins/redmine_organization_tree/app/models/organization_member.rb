@@ -1,8 +1,8 @@
 # frozen_string_literal: true
 
-# Bir kullanıcının organizasyondaki yeri: amiri, unvanı, birimi.
+# Kurumdaki bir kişi: amiri, unvanı, birimi.
 # Satırları sadece dizin senkronu yazar; elle düzenlenmez.
-class OrgChartRelation < ApplicationRecord
+class OrganizationMember < ApplicationRecord
   belongs_to :user
   belongs_to :manager, class_name: 'User', optional: true
 

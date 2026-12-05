@@ -34,4 +34,4 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Canlı imajı build et
-        run: docker build -t redmine-org-chart:${{ github.sha }} .
+        run: docker build -t redmine-organization-tree:${{ github.sha }} .

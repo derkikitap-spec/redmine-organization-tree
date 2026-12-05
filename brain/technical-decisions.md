@@ -29,28 +29,30 @@ Format: her karar tarihli, kısa ve gerekçeli. Değişen karar silinmez, üstü
 | # | Konu | Öneri | Alternatif | Gerekçe |
 |---|---|---|---|---|
 | 5 | LDAP ile giriş | Redmine'ın kendi `AuthSourceLdap`'ı (ilk girişte kullanıcı oluşturma) | Eklentide yeniden yazmak | Hazır ve test edilmiş; eklenti sadece hiyerarşiyi ekler |
-| 6 | Hiyerarşi verisi | Ayrı tablo `org_chart_relations` (user_id, manager_id, dn, title, department, synced_at), adjacency list | User custom field; closure table | Custom field string tutar ve admin arayüzünden elle değiştirilebilir. Closure table gereksiz, birkaç bin kişi bellekte cache'lenir (anahtar = son sync zamanı) |
+| 6 | Hiyerarşi verisi | Ayrı tablo `organization_members` (user_id, manager_id, dn, title, department, synced_at), adjacency list | User custom field; closure table | Custom field string tutar ve admin arayüzünden elle değiştirilebilir. Closure table gereksiz, birkaç bin kişi bellekte cache'lenir (anahtar = son sync zamanı) |
 | 7 | Senkron | Periyodik rake task (K8s CronJob) + admin "Şimdi senkronla" butonu | Sadece girişte senkron; hazır `redmine_ldap_sync` eklentisi | Girişte senkronda hiç giriş yapmamış kişiler ağaçta görünmez. Hazır eklenti bakımsız ve Redmine 6 ile uyumsuz |
-| 8 | Ana sayfa | `view_welcome_index_*` hook'u + bağımsız `/org_chart` sayfası | Welcome view'ını override etmek | Çekirdeğe dokunmadan, sürüm yükseltmeye dayanıklı |
+| 8 | Ana sayfa | `view_welcome_index_*` hook'u + bağımsız `/organization_tree` sayfası | Welcome view'ını override etmek | Çekirdeğe dokunmadan, sürüm yükseltmeye dayanıklı |
 | 9 | Arayüz | Redmine'da hazır gelen jQuery + `<ul>/<details>`, kişi paneli AJAX ile yüklenir | React/Vue | Ek build zinciri yok, Redmine görünümüyle uyumlu |
-| 10 | Yetki kontrolü | Tek karar noktası `AccessPolicy#can_view?(viewer, target)`, sunucu tarafında | Arayüzde gizleme | UI gizlemesi güvenlik değildir; tek nokta kolay test edilir |
+| 10 | Yetki kontrolü | Tek karar noktası `TaskVisibilityRule#can_view?(viewer, target)`, sunucu tarafında | Arayüzde gizleme | UI gizlemesi güvenlik değildir; tek nokta kolay test edilir |
 | 11 | Hiyerarşinin proje yetkisiyle ilişkisi | **C:** sadece eklenti ekranında, salt okunur genişletme; `is_private` işler ve eklentinin kapalı olduğu projeler hariç | A) Kesişim (hiyerarşi ∩ Redmine görünürlüğü): güvenli ama amir projeye üye değilse astını göremez. B) `Issue.visible_condition` patch'i ile global genişletme: tutarlı ama çekirdeğe derin patch, sızıntı yüzeyi büyük | Değer üretir, sızıntı kontrollü. Eksisi: normal listelerde "üstün işini gizle" kuralını karşılamaz (bkz. business-rules açık soru 3) |
-| 12 | Testler | Redmine'ın minitest altyapısı (`rake redmine:plugins:test`); AccessPolicy için durumlar: kendisi, doğrudan ast, dolaylı ast, üst, kardeş, admin, kilitli kullanıcı, döngü | — | Yetki kuralı case'in kalbi, en yoğun test orada |
+| 12 | Testler | Redmine'ın minitest altyapısı (`rake redmine:plugins:test`); TaskVisibilityRule için durumlar: kendisi, doğrudan ast, dolaylı ast, üst, kardeş, admin, kilitli kullanıcı, döngü | — | Yetki kuralı case'in kalbi, en yoğun test orada |
 
 Eklenti yapısı:
 
 ```
-plugins/redmine_org_chart/
-├── init.rb                           # Redmine::Plugin.register, settings
-├── app/models/org_chart_relation.rb
-├── app/services/org_chart/
-│   ├── ldap_sync.rb                  # AD → tablo (Redmine LDAP ayarı + net-ldap)
-│   ├── hierarchy.rb                  # ağaç, alt ağaç, döngü tespiti (cache'li)
-│   └── access_policy.rb              # can_view?(viewer, target)
-├── app/controllers/org_chart_controller.rb  # tree.json, people/:id
+plugins/redmine_organization_tree/
+├── init.rb                                  # Redmine::Plugin.register, ayarlar
+├── app/models/organization_member.rb        # kurumdaki kişi: amiri, unvanı, birimi
+├── app/services/organization_tree/
+│   ├── ldap/people_reader.rb                # LDAP'tan kişileri okur
+│   ├── ldap/person.rb                       # LDAP'taki bir kişi (sade nesne)
+│   ├── sync_from_directory.rb               # dizini Redmine'a senkronlar
+│   ├── tree.rb                              # ağaç, alt ağaç, döngüye dayanıklı (cache'li)
+│   └── task_visibility_rule.rb              # kim kimin görevlerini görebilir
+├── app/controllers/organization_tree_controller.rb
 ├── app/views/...
-├── lib/redmine_org_chart/hooks.rb    # welcome sayfası hook'u
-├── lib/tasks/org_chart.rake          # redmine_org_chart:sync
+├── lib/redmine_organization_tree/hooks.rb   # ana sayfa hook'u
+├── lib/tasks/organization_tree.rake         # zamanlanmış senkron
 ├── db/migrate/
 └── test/{unit,functional,integration}
 ```

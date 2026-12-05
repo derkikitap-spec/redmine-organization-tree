@@ -1,5 +1,5 @@
 # Lokal geliştirme ortamı. Sunucu/Kubernetes kurulumu ayrıdır (Faz 5).
-name: redmine-org-chart
+name: redmine-organization-tree
 
 services:
   db:
@@ -21,7 +21,7 @@ services:
   redmine:
     # redmine:6.1 + development/test gem'leri (bkz. docker/redmine-dev/Dockerfile)
     build: docker/redmine-dev
-    image: redmine-org-chart-dev
+    image: redmine-organization-tree-dev
     depends_on:
       db:
         condition: service_healthy
@@ -40,7 +40,7 @@ services:
       LDAP_BIND_PASSWORD: ${LDAP_READONLY_PASSWORD}
     volumes:
       - redmine-files:/usr/src/redmine/files
-      - ./plugins/redmine_org_chart:/usr/src/redmine/plugins/redmine_org_chart
+      - ./plugins/redmine_organization_tree:/usr/src/redmine/plugins/redmine_organization_tree
       - ./scripts:/usr/src/redmine/scripts:ro
     ports:
       - "127.0.0.1:3000:3000"

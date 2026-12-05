@@ -2,7 +2,7 @@
 # Lokal geliştirme imajı ayrıdır: docker/redmine-dev/Dockerfile
 FROM redmine:6.1
 
-COPY --chown=redmine:redmine plugins/redmine_org_chart /usr/src/redmine/plugins/redmine_org_chart
+COPY --chown=redmine:redmine plugins/redmine_organization_tree /usr/src/redmine/plugins/redmine_organization_tree
 
 # Açılışta Redmine ve eklenti migration'larını çalıştır.
 # Kubernetes'te bu iş ayrı bir migration Job'una alınacak (REDMINE_NO_DB_MIGRATE=1).

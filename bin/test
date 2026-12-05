@@ -12,10 +12,12 @@ run() {
 }
 
 if [[ "${1:-}" == "lint" ]]; then
-  run "cd plugins/redmine_org_chart && bundle exec rubocop --ignore-parent-exclusion"
+  run "cd plugins/redmine_organization_tree && bundle exec rubocop --ignore-parent-exclusion"
   exit 0
 fi
 
-# Test DB'yi hazırla (yoksa oluştur, Redmine + eklenti migration'ları), sonra testleri koş.
-run "bundle exec rake db:create db:migrate redmine:plugins:migrate >/dev/null \
-  && bundle exec rake redmine:plugins:test NAME=redmine_org_chart"
+# Test DB'yi her seferinde sıfırdan kur (Redmine + eklenti migration'ları), sonra testleri koş.
+# Sıfırdan kurulum şart: Redmine'ın test görevi şemayı schema.rb'den yüklerken eklentinin
+# migration kaydını taşımıyor; bir sonraki koşuda migration tablo zaten var diye düşüyor.
+run "DISABLE_DATABASE_ENVIRONMENT_CHECK=1 bundle exec rake db:drop db:create db:migrate redmine:plugins:migrate >/dev/null \
+  && bundle exec rake redmine:plugins:test NAME=redmine_organization_tree"
