@@ -48,9 +48,19 @@ Tüm kullanıcıların şifresi (sadece lokal geliştirme): `Parola123!`
 
 ```bash
 bin/redmine-ldap-setup   # Redmine'a "Kurum dizini" LDAP tanımını yapar (tekrar çalıştırmak güvenli)
+bin/sync                 # dizindeki kişileri ve amirlerini Redmine'a senkronlar (tekrar çalıştırmak güvenli)
 ```
 
 Ardından http://localhost:3000/login adresinde dizindeki herhangi bir kullanıcıyla giriş yapılabilir (ör. `ayse.yilmaz` / `Parola123!`). Redmine kullanıcıyı ilk girişte otomatik oluşturur; şifre Redmine'da saklanmaz, her girişte dizine sorulur.
+
+### Demo verisi (sadece lokal)
+
+Redmine boş gelir. Demo için 3 proje ve 40 görev `db/demo.sql` dosyasındadır; `bin/sync`'ten sonra, boş bir Redmine'a bir kez yüklenir:
+
+```bash
+docker compose exec redmine bundle exec rake redmine:load_default_data REDMINE_LANG=tr   # Redmine'ın hazır verisi: iş tipleri, durumlar, roller
+docker compose exec -T db psql -U redmine -d redmine < db/demo.sql
+```
 - Eklenti klasörü container'a bağlı; kod değişiklikleri development modunda yeniden yüklenir.
 
 Durdurmak: `docker compose down` (veriler volume'larda kalır). Sıfırlamak: `docker compose down -v`.
