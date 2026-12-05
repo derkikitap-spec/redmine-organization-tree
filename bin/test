@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# Eklenti testlerini Docker içinde koşturur. Makinede Ruby gerekmez.
+#   bin/test                      → tüm eklenti testleri
+#   bin/test lint                 → rubocop
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+docker compose up -d --wait db
+
+run() {
+  docker compose run --rm --no-deps -T -e RAILS_ENV=test redmine bash -c "$1"
+}
+
+if [[ "${1:-}" == "lint" ]]; then
+  run "cd plugins/redmine_org_chart && bundle exec rubocop --ignore-parent-exclusion"
+  exit 0
+fi
+
+# Test DB'yi hazırla (yoksa oluştur, Redmine + eklenti migration'ları), sonra testleri koş.
+run "bundle exec rake db:create db:migrate redmine:plugins:migrate >/dev/null \
+  && bundle exec rake redmine:plugins:test NAME=redmine_org_chart"

@@ -1,0 +1,16 @@
+# Lokal geliştirme ve test. Şifre ortam değişkeninden gelir (.env), dosyada yok.
+default: &default
+  adapter: postgresql
+  host: <%= ENV.fetch('REDMINE_DB_HOST', 'db') %>
+  port: 5432
+  username: <%= ENV.fetch('REDMINE_DB_USERNAME', 'redmine') %>
+  password: <%= ENV.fetch('REDMINE_DB_PASSWORD', '') %>
+  encoding: utf8
+
+development:
+  <<: *default
+  database: redmine
+
+test:
+  <<: *default
+  database: redmine_test

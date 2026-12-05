@@ -1,0 +1,8 @@
+# Redmine'ın kendi kod stili kurallarını kullan.
+# Redmine kendi config'inde plugins/ klasörünü hariç tutuyor; burada o hariç tutmayı eziyoruz.
+inherit_from: ../../.rubocop.yml
+
+AllCops:
+  SuggestExtensions: false
+  Exclude:
+    - 'vendor/**/*'
