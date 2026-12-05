@@ -1,0 +1,6 @@
+.git
+.env
+brain
+docker
+plugins/redmine_org_chart/test
+*.md
