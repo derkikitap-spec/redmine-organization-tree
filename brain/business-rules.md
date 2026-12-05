@@ -21,6 +21,9 @@ Değerlendirme: kod kalitesi, mimari, güvenlik ve yetkilendirme, işletilebilir
 | Tarih | Karar | Gerekçe |
 |---|---|---|
 | 2026-12-05 | Kişi **kendisini ve alt ağacını** (doğrudan ve dolaylı astlarını) görür. **Üstünü ve aynı seviyedekileri (aynı amire bağlı kişiler) göremez.** | Doküman sadece "amir astını görür, çalışan üstünü göremez" diyor; aynı seviye için bir şey söylemiyor. Belirsiz noktada en az yetki prensibi seçildi. Sunumda varsayım olarak belirtilecek. |
+| 2026-12-05 | **Hiç giriş yapmamış çalışan da ağaçta görünür:** senkron, Redmine kullanıcısını (şifresiz, dizine bağlı) kendisi oluşturur. | Ağaç baştan tam olur; henüz giriş yapmamış birine de iş atanabilir. |
+| 2026-12-05 | **Dizinden çıkarılan çalışan Redmine'da kilitlenir, silinmez;** ağaçtan düşer. | Eski işleri ve geçmişi korunur, artık giriş yapamaz. AD'de "devre dışı" hesaplar da aynı şekilde ele alınacak (adım 17). |
+| 2026-12-05 | Redmine'da aynı kullanıcı adıyla **yerel (dizine bağlı olmayan) bir hesap varsa senkron ona dokunmaz,** raporda uyarı verir. | Yerel admin gibi hesapların yetkisi karışmasın. |
 
 ## Onay bekleyen öneriler
 
@@ -36,8 +39,8 @@ Değerlendirme: kod kalitesi, mimari, güvenlik ve yetkilendirme, işletilebilir
 | 8 | "Görev" tanımı | Kişiye atanmış işler |
 | 9 | Kişi paneli | Bilgiler (unvan, birim, e-posta, amir), açık işler, gecikenler, durum dağılımı |
 | 10 | Yetkisiz erişim | Kişi bulunamadı (404) gibi davranılır; varlığı sızdırılmaz |
-| 11 | Ayrılan çalışan | AD'de devre dışı bırakılan hesap Redmine'da kilitlenir, ağaçtan düşer |
-| 12 | Hiç giriş yapmamış çalışan | Yine de ağaçta görünür (senkron sırasında Redmine'da oluşturulur) |
+| 11 | ~~Ayrılan çalışan~~ | → kesinleşti (2026-12-05) |
+| 12 | ~~Hiç giriş yapmamış çalışan~~ | → kesinleşti (2026-12-05) |
 
 ## İş riskleri
 
