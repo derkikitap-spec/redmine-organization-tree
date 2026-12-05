@@ -1,0 +1,367 @@
+# Sahte kurum: lokal geliştirme ve demo içindir, gerçek kişi değildir.
+# 30 kişi, 4 seviye: Genel Müdür → Daire Başkanları → Şube Müdürleri → Çalışanlar.
+# Hiyerarşi 'manager' niteliğinde (amirin DN'i). AD'de de aynı adlı nitelik kullanılır.
+# Tüm kullanıcıların şifresi (sadece geliştirme): Parola123!
+
+dn: ou=people,dc=kurum,dc=gov,dc=tr
+objectClass: organizationalUnit
+ou: people
+
+dn: uid=mehmet.demir,ou=people,dc=kurum,dc=gov,dc=tr
+objectClass: inetOrgPerson
+uid: mehmet.demir
+cn: Mehmet Demir
+givenName: Mehmet
+sn: Demir
+mail: mehmet.demir@kurum.gov.tr
+title: Genel Müdür
+ou: Genel Müdürlük
+userPassword: {SSHA}w0Oj3VaseSTzah5JqS2m6V/zvWZhrsZE
+
+dn: uid=ahmet.kaya,ou=people,dc=kurum,dc=gov,dc=tr
+objectClass: inetOrgPerson
+uid: ahmet.kaya
+cn: Ahmet Kaya
+givenName: Ahmet
+sn: Kaya
+mail: ahmet.kaya@kurum.gov.tr
+title: Daire Başkanı
+ou: Bilgi İşlem Dairesi
+manager: uid=mehmet.demir,ou=people,dc=kurum,dc=gov,dc=tr
+userPassword: {SSHA}w0Oj3VaseSTzah5JqS2m6V/zvWZhrsZE
+
+dn: uid=zeynep.arslan,ou=people,dc=kurum,dc=gov,dc=tr
+objectClass: inetOrgPerson
+uid: zeynep.arslan
+cn: Zeynep Arslan
+givenName: Zeynep
+sn: Arslan
+mail: zeynep.arslan@kurum.gov.tr
+title: Daire Başkanı
+ou: İnsan Kaynakları Dairesi
+manager: uid=mehmet.demir,ou=people,dc=kurum,dc=gov,dc=tr
+userPassword: {SSHA}w0Oj3VaseSTzah5JqS2m6V/zvWZhrsZE
+
+dn: uid=mustafa.celik,ou=people,dc=kurum,dc=gov,dc=tr
+objectClass: inetOrgPerson
+uid: mustafa.celik
+cn: Mustafa Çelik
+givenName: Mustafa
+sn: Çelik
+mail: mustafa.celik@kurum.gov.tr
+title: Daire Başkanı
+ou: Mali Hizmetler Dairesi
+manager: uid=mehmet.demir,ou=people,dc=kurum,dc=gov,dc=tr
+userPassword: {SSHA}w0Oj3VaseSTzah5JqS2m6V/zvWZhrsZE
+
+dn: uid=ayse.yilmaz,ou=people,dc=kurum,dc=gov,dc=tr
+objectClass: inetOrgPerson
+uid: ayse.yilmaz
+cn: Ayşe Yılmaz
+givenName: Ayşe
+sn: Yılmaz
+mail: ayse.yilmaz@kurum.gov.tr
+title: Şube Müdürü
+ou: Yazılım Şubesi
+manager: uid=ahmet.kaya,ou=people,dc=kurum,dc=gov,dc=tr
+userPassword: {SSHA}w0Oj3VaseSTzah5JqS2m6V/zvWZhrsZE
+
+dn: uid=emre.sahin,ou=people,dc=kurum,dc=gov,dc=tr
+objectClass: inetOrgPerson
+uid: emre.sahin
+cn: Emre Şahin
+givenName: Emre
+sn: Şahin
+mail: emre.sahin@kurum.gov.tr
+title: Şube Müdürü
+ou: Sistem ve Ağ Şubesi
+manager: uid=ahmet.kaya,ou=people,dc=kurum,dc=gov,dc=tr
+userPassword: {SSHA}w0Oj3VaseSTzah5JqS2m6V/zvWZhrsZE
+
+dn: uid=fatma.ozturk,ou=people,dc=kurum,dc=gov,dc=tr
+objectClass: inetOrgPerson
+uid: fatma.ozturk
+cn: Fatma Öztürk
+givenName: Fatma
+sn: Öztürk
+mail: fatma.ozturk@kurum.gov.tr
+title: Şube Müdürü
+ou: Personel Şubesi
+manager: uid=zeynep.arslan,ou=people,dc=kurum,dc=gov,dc=tr
+userPassword: {SSHA}w0Oj3VaseSTzah5JqS2m6V/zvWZhrsZE
+
+dn: uid=burak.aydin,ou=people,dc=kurum,dc=gov,dc=tr
+objectClass: inetOrgPerson
+uid: burak.aydin
+cn: Burak Aydın
+givenName: Burak
+sn: Aydın
+mail: burak.aydin@kurum.gov.tr
+title: Şube Müdürü
+ou: Eğitim Şubesi
+manager: uid=zeynep.arslan,ou=people,dc=kurum,dc=gov,dc=tr
+userPassword: {SSHA}w0Oj3VaseSTzah5JqS2m6V/zvWZhrsZE
+
+dn: uid=elif.yildiz,ou=people,dc=kurum,dc=gov,dc=tr
+objectClass: inetOrgPerson
+uid: elif.yildiz
+cn: Elif Yıldız
+givenName: Elif
+sn: Yıldız
+mail: elif.yildiz@kurum.gov.tr
+title: Şube Müdürü
+ou: Bütçe Şubesi
+manager: uid=mustafa.celik,ou=people,dc=kurum,dc=gov,dc=tr
+userPassword: {SSHA}w0Oj3VaseSTzah5JqS2m6V/zvWZhrsZE
+
+dn: uid=can.dogan,ou=people,dc=kurum,dc=gov,dc=tr
+objectClass: inetOrgPerson
+uid: can.dogan
+cn: Can Doğan
+givenName: Can
+sn: Doğan
+mail: can.dogan@kurum.gov.tr
+title: Şube Müdürü
+ou: Muhasebe Şubesi
+manager: uid=mustafa.celik,ou=people,dc=kurum,dc=gov,dc=tr
+userPassword: {SSHA}w0Oj3VaseSTzah5JqS2m6V/zvWZhrsZE
+
+dn: uid=ali.kurt,ou=people,dc=kurum,dc=gov,dc=tr
+objectClass: inetOrgPerson
+uid: ali.kurt
+cn: Ali Kurt
+givenName: Ali
+sn: Kurt
+mail: ali.kurt@kurum.gov.tr
+title: Yazılım Geliştirici
+ou: Yazılım Şubesi
+manager: uid=ayse.yilmaz,ou=people,dc=kurum,dc=gov,dc=tr
+userPassword: {SSHA}w0Oj3VaseSTzah5JqS2m6V/zvWZhrsZE
+
+dn: uid=selin.koc,ou=people,dc=kurum,dc=gov,dc=tr
+objectClass: inetOrgPerson
+uid: selin.koc
+cn: Selin Koç
+givenName: Selin
+sn: Koç
+mail: selin.koc@kurum.gov.tr
+title: Yazılım Geliştirici
+ou: Yazılım Şubesi
+manager: uid=ayse.yilmaz,ou=people,dc=kurum,dc=gov,dc=tr
+userPassword: {SSHA}w0Oj3VaseSTzah5JqS2m6V/zvWZhrsZE
+
+dn: uid=murat.aksoy,ou=people,dc=kurum,dc=gov,dc=tr
+objectClass: inetOrgPerson
+uid: murat.aksoy
+cn: Murat Aksoy
+givenName: Murat
+sn: Aksoy
+mail: murat.aksoy@kurum.gov.tr
+title: Test Uzmanı
+ou: Yazılım Şubesi
+manager: uid=ayse.yilmaz,ou=people,dc=kurum,dc=gov,dc=tr
+userPassword: {SSHA}w0Oj3VaseSTzah5JqS2m6V/zvWZhrsZE
+
+dn: uid=deniz.polat,ou=people,dc=kurum,dc=gov,dc=tr
+objectClass: inetOrgPerson
+uid: deniz.polat
+cn: Deniz Polat
+givenName: Deniz
+sn: Polat
+mail: deniz.polat@kurum.gov.tr
+title: İş Analisti
+ou: Yazılım Şubesi
+manager: uid=ayse.yilmaz,ou=people,dc=kurum,dc=gov,dc=tr
+userPassword: {SSHA}w0Oj3VaseSTzah5JqS2m6V/zvWZhrsZE
+
+dn: uid=kemal.erdem,ou=people,dc=kurum,dc=gov,dc=tr
+objectClass: inetOrgPerson
+uid: kemal.erdem
+cn: Kemal Erdem
+givenName: Kemal
+sn: Erdem
+mail: kemal.erdem@kurum.gov.tr
+title: Sistem Uzmanı
+ou: Sistem ve Ağ Şubesi
+manager: uid=emre.sahin,ou=people,dc=kurum,dc=gov,dc=tr
+userPassword: {SSHA}w0Oj3VaseSTzah5JqS2m6V/zvWZhrsZE
+
+dn: uid=gizem.cetin,ou=people,dc=kurum,dc=gov,dc=tr
+objectClass: inetOrgPerson
+uid: gizem.cetin
+cn: Gizem Çetin
+givenName: Gizem
+sn: Çetin
+mail: gizem.cetin@kurum.gov.tr
+title: Ağ Uzmanı
+ou: Sistem ve Ağ Şubesi
+manager: uid=emre.sahin,ou=people,dc=kurum,dc=gov,dc=tr
+userPassword: {SSHA}w0Oj3VaseSTzah5JqS2m6V/zvWZhrsZE
+
+dn: uid=onur.kilic,ou=people,dc=kurum,dc=gov,dc=tr
+objectClass: inetOrgPerson
+uid: onur.kilic
+cn: Onur Kılıç
+givenName: Onur
+sn: Kılıç
+mail: onur.kilic@kurum.gov.tr
+title: Sistem Uzmanı
+ou: Sistem ve Ağ Şubesi
+manager: uid=emre.sahin,ou=people,dc=kurum,dc=gov,dc=tr
+userPassword: {SSHA}w0Oj3VaseSTzah5JqS2m6V/zvWZhrsZE
+
+dn: uid=hakan.ozdemir,ou=people,dc=kurum,dc=gov,dc=tr
+objectClass: inetOrgPerson
+uid: hakan.ozdemir
+cn: Hakan Özdemir
+givenName: Hakan
+sn: Özdemir
+mail: hakan.ozdemir@kurum.gov.tr
+title: Personel Uzmanı
+ou: Personel Şubesi
+manager: uid=fatma.ozturk,ou=people,dc=kurum,dc=gov,dc=tr
+userPassword: {SSHA}w0Oj3VaseSTzah5JqS2m6V/zvWZhrsZE
+
+dn: uid=ebru.tas,ou=people,dc=kurum,dc=gov,dc=tr
+objectClass: inetOrgPerson
+uid: ebru.tas
+cn: Ebru Taş
+givenName: Ebru
+sn: Taş
+mail: ebru.tas@kurum.gov.tr
+title: Personel Uzmanı
+ou: Personel Şubesi
+manager: uid=fatma.ozturk,ou=people,dc=kurum,dc=gov,dc=tr
+userPassword: {SSHA}w0Oj3VaseSTzah5JqS2m6V/zvWZhrsZE
+
+dn: uid=serkan.yavuz,ou=people,dc=kurum,dc=gov,dc=tr
+objectClass: inetOrgPerson
+uid: serkan.yavuz
+cn: Serkan Yavuz
+givenName: Serkan
+sn: Yavuz
+mail: serkan.yavuz@kurum.gov.tr
+title: Memur
+ou: Personel Şubesi
+manager: uid=fatma.ozturk,ou=people,dc=kurum,dc=gov,dc=tr
+userPassword: {SSHA}w0Oj3VaseSTzah5JqS2m6V/zvWZhrsZE
+
+dn: uid=tuba.gunes,ou=people,dc=kurum,dc=gov,dc=tr
+objectClass: inetOrgPerson
+uid: tuba.gunes
+cn: Tuba Güneş
+givenName: Tuba
+sn: Güneş
+mail: tuba.gunes@kurum.gov.tr
+title: Eğitim Uzmanı
+ou: Eğitim Şubesi
+manager: uid=burak.aydin,ou=people,dc=kurum,dc=gov,dc=tr
+userPassword: {SSHA}w0Oj3VaseSTzah5JqS2m6V/zvWZhrsZE
+
+dn: uid=oguz.bulut,ou=people,dc=kurum,dc=gov,dc=tr
+objectClass: inetOrgPerson
+uid: oguz.bulut
+cn: Oğuz Bulut
+givenName: Oğuz
+sn: Bulut
+mail: oguz.bulut@kurum.gov.tr
+title: Eğitim Uzmanı
+ou: Eğitim Şubesi
+manager: uid=burak.aydin,ou=people,dc=kurum,dc=gov,dc=tr
+userPassword: {SSHA}w0Oj3VaseSTzah5JqS2m6V/zvWZhrsZE
+
+dn: uid=cem.karaca,ou=people,dc=kurum,dc=gov,dc=tr
+objectClass: inetOrgPerson
+uid: cem.karaca
+cn: Cem Karaca
+givenName: Cem
+sn: Karaca
+mail: cem.karaca@kurum.gov.tr
+title: Memur
+ou: Eğitim Şubesi
+manager: uid=burak.aydin,ou=people,dc=kurum,dc=gov,dc=tr
+userPassword: {SSHA}w0Oj3VaseSTzah5JqS2m6V/zvWZhrsZE
+
+dn: uid=nur.aslan,ou=people,dc=kurum,dc=gov,dc=tr
+objectClass: inetOrgPerson
+uid: nur.aslan
+cn: Nur Aslan
+givenName: Nur
+sn: Aslan
+mail: nur.aslan@kurum.gov.tr
+title: Bütçe Uzmanı
+ou: Bütçe Şubesi
+manager: uid=elif.yildiz,ou=people,dc=kurum,dc=gov,dc=tr
+userPassword: {SSHA}w0Oj3VaseSTzah5JqS2m6V/zvWZhrsZE
+
+dn: uid=volkan.ates,ou=people,dc=kurum,dc=gov,dc=tr
+objectClass: inetOrgPerson
+uid: volkan.ates
+cn: Volkan Ateş
+givenName: Volkan
+sn: Ateş
+mail: volkan.ates@kurum.gov.tr
+title: Bütçe Uzmanı
+ou: Bütçe Şubesi
+manager: uid=elif.yildiz,ou=people,dc=kurum,dc=gov,dc=tr
+userPassword: {SSHA}w0Oj3VaseSTzah5JqS2m6V/zvWZhrsZE
+
+dn: uid=seda.eren,ou=people,dc=kurum,dc=gov,dc=tr
+objectClass: inetOrgPerson
+uid: seda.eren
+cn: Seda Eren
+givenName: Seda
+sn: Eren
+mail: seda.eren@kurum.gov.tr
+title: Memur
+ou: Bütçe Şubesi
+manager: uid=elif.yildiz,ou=people,dc=kurum,dc=gov,dc=tr
+userPassword: {SSHA}w0Oj3VaseSTzah5JqS2m6V/zvWZhrsZE
+
+dn: uid=yusuf.korkmaz,ou=people,dc=kurum,dc=gov,dc=tr
+objectClass: inetOrgPerson
+uid: yusuf.korkmaz
+cn: Yusuf Korkmaz
+givenName: Yusuf
+sn: Korkmaz
+mail: yusuf.korkmaz@kurum.gov.tr
+title: Muhasebe Uzmanı
+ou: Muhasebe Şubesi
+manager: uid=can.dogan,ou=people,dc=kurum,dc=gov,dc=tr
+userPassword: {SSHA}w0Oj3VaseSTzah5JqS2m6V/zvWZhrsZE
+
+dn: uid=merve.sari,ou=people,dc=kurum,dc=gov,dc=tr
+objectClass: inetOrgPerson
+uid: merve.sari
+cn: Merve Sarı
+givenName: Merve
+sn: Sarı
+mail: merve.sari@kurum.gov.tr
+title: Muhasebe Uzmanı
+ou: Muhasebe Şubesi
+manager: uid=can.dogan,ou=people,dc=kurum,dc=gov,dc=tr
+userPassword: {SSHA}w0Oj3VaseSTzah5JqS2m6V/zvWZhrsZE
+
+dn: uid=baris.uslu,ou=people,dc=kurum,dc=gov,dc=tr
+objectClass: inetOrgPerson
+uid: baris.uslu
+cn: Barış Uslu
+givenName: Barış
+sn: Uslu
+mail: baris.uslu@kurum.gov.tr
+title: Memur
+ou: Muhasebe Şubesi
+manager: uid=can.dogan,ou=people,dc=kurum,dc=gov,dc=tr
+userPassword: {SSHA}w0Oj3VaseSTzah5JqS2m6V/zvWZhrsZE
+
+dn: uid=ozge.tekin,ou=people,dc=kurum,dc=gov,dc=tr
+objectClass: inetOrgPerson
+uid: ozge.tekin
+cn: Özge Tekin
+givenName: Özge
+sn: Tekin
+mail: ozge.tekin@kurum.gov.tr
+title: Memur
+ou: Muhasebe Şubesi
+manager: uid=can.dogan,ou=people,dc=kurum,dc=gov,dc=tr
+userPassword: {SSHA}w0Oj3VaseSTzah5JqS2m6V/zvWZhrsZE

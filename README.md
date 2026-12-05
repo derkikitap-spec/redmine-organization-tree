@@ -33,6 +33,16 @@ docker compose up -d --build
   - Salt okunur hesap: `cn=readonly,dc=kurum,dc=gov,dc=tr` (şifre `.env`'de `LDAP_READONLY_PASSWORD`)
   - Yönetici: `cn=admin,dc=kurum,dc=gov,dc=tr` (şifre `.env`'de `LDAP_ADMIN_PASSWORD`)
   - Deneme: `ldapsearch -x -H ldap://127.0.0.1:3389 -b dc=kurum,dc=gov,dc=tr -D cn=readonly,dc=kurum,dc=gov,dc=tr -W`
+
+### Sahte kurum
+
+```bash
+bin/ldap-seed   # ldap/kurum.ldif dosyasını dizine yükler (tekrar çalıştırmak güvenli)
+```
+
+30 kişi, 4 seviye: Genel Müdür → 3 Daire Başkanı → 6 Şube Müdürü → 20 çalışan. Hiyerarşi `manager` niteliğinde.
+Kullanıcı adları `ldap/kurum.ldif` içinde (ör. `mehmet.demir`, `ahmet.kaya`, `ayse.yilmaz`, `ali.kurt`).
+Tüm kullanıcıların şifresi (sadece lokal geliştirme): `Parola123!`
 - Eklenti klasörü container'a bağlı; kod değişiklikleri development modunda yeniden yüklenir.
 
 Durdurmak: `docker compose down` (veriler volume'larda kalır). Sıfırlamak: `docker compose down -v`.
