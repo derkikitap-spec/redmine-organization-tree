@@ -1,17 +1,17 @@
 <h2>Organizasyon</h2>
 
 <% if @me %>
-  <div class="organization-tree-layout">
-    <div class="organization-tree-column">
-      <p class="organization-tree-me" data-tasks-url="<%= organization_tree_tasks_path(@me.user_id) %>">
-        <strong><%= @me.user.name %></strong>
-        <span class="organization-tree-info"><%= [@me.title, @me.department].compact_blank.join(' · ') %></span>
-      </p>
-      <%= render partial: 'employees', locals: { employees: @direct_reports } %>
-    </div>
-    <div id="organization-tree-tasks" class="organization-tree-column">
-      <p class="nodata">Görevlerini görmek için bir kişi seçin.</p>
-    </div>
+  <div class="org-chart">
+    <ul>
+      <li>
+        <%= render partial: 'node', locals: { employee: @me, has_reports: @direct_reports.any?, expanded: true } %>
+        <%= render partial: 'employees', locals: { employees: @direct_reports } %>
+      </li>
+    </ul>
+  </div>
+
+  <div id="organization-tree-tasks">
+    <p class="nodata">Görevlerini görmek için bir kişiye tıklayın.</p>
   </div>
 <% else %>
   <p class="nodata">Kurum dizininde kaydınız bulunamadı.</p>
@@ -19,44 +19,85 @@
 
 <%= content_for :header_tags do %>
   <style>
-    .organization-tree { list-style: none; padding-left: 1.5em; }
-    .organization-tree summary { cursor: pointer; padding: 4px 0; }
-    .organization-tree-info { color: #777; margin-left: 0.5em; }
-    .organization-tree-empty { color: #999; padding-left: 1.5em; margin: 2px 0; }
-    .organization-tree-layout { display: flex; gap: 2em; flex-wrap: wrap; align-items: flex-start; }
-    .organization-tree-column { flex: 1 1 360px; min-width: 0; }
-    .organization-tree-me { cursor: pointer; }
-    .organization-tree-selected > strong { text-decoration: underline; }
+    /* Yukarıdan aşağıya organizasyon şeması: kutular ve aralarındaki çizgiler sadece CSS ile çizilir. */
+    .org-chart { overflow-x: auto; padding: 10px 0 20px; background: #f4f6fa; border-radius: 6px; }
+    .org-chart ul { display: flex; justify-content: center; position: relative; margin: 0; padding: 24px 0 0; }
+    .org-chart > ul { padding-top: 0; }
+    .org-chart li { list-style: none; position: relative; padding: 24px 6px 0; text-align: center; }
+    .org-chart > ul > li { padding-top: 0; }
+
+    /* Kardeşleri birbirine bağlayan yatay çizgi ve her kişiye inen dikey çizgi */
+    .org-chart li::before, .org-chart li::after {
+      content: ''; position: absolute; top: 0; right: 50%; width: 50%; height: 24px; border-top: 2px solid #c9ced8;
+    }
+    .org-chart li::after { right: auto; left: 50%; border-left: 2px solid #c9ced8; }
+    .org-chart li:only-child::before, .org-chart li:only-child::after { display: none; }
+    .org-chart li:only-child { padding-top: 0; }
+    .org-chart li:first-child::before, .org-chart li:last-child::after { border: 0 none; }
+    .org-chart li:last-child::before { border-right: 2px solid #c9ced8; border-radius: 0 6px 0 0; }
+    .org-chart li:first-child::after { border-radius: 6px 0 0 0; }
+    /* Amirden aşağı inen dikey çizgi */
+    .org-chart ul ul::before {
+      content: ''; position: absolute; top: 0; left: 50%; height: 24px; border-left: 2px solid #c9ced8;
+    }
+
+    .org-node {
+      display: inline-flex; flex-direction: column; align-items: center; position: relative;
+      width: 130px; padding: 12px 6px 16px; background: #fff; border: 1px solid #dde1e8; border-radius: 8px;
+      cursor: pointer; box-shadow: 0 1px 2px rgba(0, 0, 0, .06);
+    }
+    .org-node:hover { border-color: #8aa4cf; }
+    .org-node.org-selected { border-color: #2a5ba8; box-shadow: 0 0 0 2px #2a5ba8 inset; }
+    .org-avatar {
+      width: 52px; height: 52px; border-radius: 50%; color: #fff; font-weight: bold; font-size: 18px;
+      display: flex; align-items: center; justify-content: center; margin-bottom: 8px;
+    }
+    .org-name { font-weight: bold; color: #1d3a6b; line-height: 1.3; }
+    .org-title { color: #777; font-size: 0.9em; line-height: 1.3; }
+    .org-toggle {
+      position: absolute; bottom: -11px; left: 50%; transform: translateX(-50%); z-index: 1;
+      width: 22px; height: 22px; padding: 0; border-radius: 50%; border: 1px solid #c9ced8;
+      background: #fff; color: #1d3a6b; font-weight: bold; line-height: 18px; cursor: pointer;
+    }
+    .org-toggle:hover { background: #eef2f8; }
+
+    #organization-tree-tasks { margin-top: 20px; }
     #organization-tree-tasks table.list td.subject { text-align: left; }
     #organization-tree-tasks .overdue { color: #c00; font-weight: bold; }
   </style>
 <% end %>
 
 <%= javascript_tag do %>
-  // Bir kişiye tıklanınca görevlerini sunucudan ister ve sağdaki panele koyar.
+  function organizationTreeFetch(url) {
+    return fetch(url, { headers: { 'X-Requested-With': 'XMLHttpRequest' } }).then(function (r) { return r.text(); });
+  }
+
   document.addEventListener('click', function (event) {
-    var clicked = event.target.closest('summary, .organization-tree-me');
-    if (!clicked) return;
-    var source = clicked.matches('summary') ? clicked.parentElement : clicked;
-    if (!source.dataset.tasksUrl) return;
+    // Açma butonu: astları ilk seferde sunucudan ister, sonra sadece gösterir/gizler.
+    var toggle = event.target.closest('.org-chart .org-toggle');
+    if (toggle) {
+      var item = toggle.closest('li');
+      var open = toggle.getAttribute('aria-expanded') === 'true';
+      toggle.setAttribute('aria-expanded', String(!open));
+      toggle.textContent = open ? '+' : '−';
 
-    document.querySelectorAll('.organization-tree-selected').forEach(function (el) { el.classList.remove('organization-tree-selected'); });
-    clicked.classList.add('organization-tree-selected');
+      if (toggle.dataset.loaded) {
+        var children = item.querySelector(':scope > ul');
+        if (children) children.hidden = open;
+      } else {
+        toggle.dataset.loaded = 'true';
+        organizationTreeFetch(toggle.dataset.reportsUrl).then(function (html) { item.insertAdjacentHTML('beforeend', html); });
+      }
+      return;
+    }
 
-    fetch(source.dataset.tasksUrl, { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
-      .then(function (response) { return response.text(); })
-      .then(function (html) { document.getElementById('organization-tree-tasks').innerHTML = html; });
+    // Kişi kutusu: görevlerini şemanın altındaki panele yükler.
+    var node = event.target.closest('.org-chart .org-node');
+    if (!node) return;
+    document.querySelectorAll('.org-selected').forEach(function (el) { el.classList.remove('org-selected'); });
+    node.classList.add('org-selected');
+    organizationTreeFetch(node.dataset.tasksUrl).then(function (html) {
+      document.getElementById('organization-tree-tasks').innerHTML = html;
+    });
   });
-
-  // Bir kişi ilk kez açıldığında astlarını sunucudan ister ve altına ekler.
-  document.addEventListener('toggle', function (event) {
-    var details = event.target;
-    if (!details.matches || !details.matches('.organization-tree details') || !details.open) return;
-    if (details.dataset.loaded) return;
-    details.dataset.loaded = 'true';
-
-    fetch(details.dataset.url, { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
-      .then(function (response) { return response.text(); })
-      .then(function (html) { details.querySelector('.organization-tree-children').innerHTML = html; });
-  }, true);
 <% end %>

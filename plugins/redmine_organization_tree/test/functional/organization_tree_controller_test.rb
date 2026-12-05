@@ -19,9 +19,10 @@ class OrganizationTreeControllerTest < Redmine::ControllerTest
     get :index
 
     assert_response :success
-    assert_select 'p strong', text: 'John Smith'
-    assert_select '.organization-tree li strong', text: 'Dave Lopper'
-    assert_select '.organization-tree li', count: 1 # Some (Dave'in astı) ilk açılışta gelmez
+    assert_select '.org-chart > ul > li > .org-node .org-name', text: 'John Smith'
+    assert_select '.org-chart ul ul .org-name', text: 'Dave Lopper'
+    assert_select '.org-chart ul ul li', count: 1 # Some (Dave'in astı) ilk açılışta gelmez
+    assert_select '.org-chart ul ul .org-toggle', count: 1 # Dave'in astı var, açma butonu çıkar
   end
 
   def test_direct_reports_returns_one_level_down
@@ -29,14 +30,15 @@ class OrganizationTreeControllerTest < Redmine::ControllerTest
     get :direct_reports, params: { id: 3 }, xhr: true
 
     assert_response :success
-    assert_select 'li strong', text: 'Some One'
+    assert_select '.org-name', text: 'Some One'
   end
 
-  def test_person_without_reports_shows_empty_message
+  def test_person_without_reports_returns_nothing
     @request.session[:user_id] = 2
     get :direct_reports, params: { id: 7 }, xhr: true
 
-    assert_select '.organization-tree-empty'
+    assert_response :success
+    assert_empty response.body.strip
   end
 
   def test_unknown_person_returns_404

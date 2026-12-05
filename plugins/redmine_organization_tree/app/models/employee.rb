@@ -11,9 +11,12 @@ class Employee < ApplicationRecord
 
   # Bir kişinin doğrudan astları (ağaçta bir alt kademe), ada göre sıralı.
   # Kilitli (ör. dizinden çıkmış) kullanıcılar gelmez.
+  # Her satırda reports_count da gelir (o kişinin kaç astı var): şemada açma butonu sadece astı olana çıkar.
   def self.direct_reports_of(manager)
-    joins(:user).merge(User.active).includes(:user)
+    joins(:user).merge(User.active).preload(:user)
                 .where(manager_id: manager.id)
+                .select('employees.*',
+                        '(SELECT COUNT(*) FROM employees r WHERE r.manager_id = employees.user_id) AS reports_count')
                 .order('users.firstname', 'users.lastname')
   end
 

@@ -1,0 +1,14 @@
+<%# Şemadaki bir kişi kutusu. Kutuya tıklanınca görevleri, alttaki butona tıklanınca astları yüklenir. %>
+<% user = employee.user %>
+<div class="org-node" data-tasks-url="<%= organization_tree_tasks_path(user) %>">
+  <span class="org-avatar" style="background: hsl(<%= (user.id * 47) % 360 %>, 45%, 42%)">
+    <%= user.name.split.map(&:first).first(2).join %>
+  </span>
+  <span class="org-name"><%= user.name %></span>
+  <span class="org-title"><%= employee.title %></span>
+  <% if has_reports %>
+    <button type="button" class="org-toggle" title="Astları göster/gizle"
+            data-reports-url="<%= organization_tree_direct_reports_path(user) %>"
+            <%= 'data-loaded=true aria-expanded=true' if expanded %>><%= expanded ? '−' : '+' %></button>
+  <% end %>
+</div>
