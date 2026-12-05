@@ -1,0 +1,43 @@
+# Lokal geliştirme ortamı. Sunucu/Kubernetes kurulumu ayrıdır (Faz 5).
+name: redmine-org-chart
+
+services:
+  db:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: redmine
+      POSTGRES_USER: redmine
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?.env içinde POSTGRES_PASSWORD tanımlı olmalı}
+    volumes:
+      - pgdata:/var/lib/postgresql
+    ports:
+      - "127.0.0.1:5433:5432"   # DBeaver için; 5432 başka projede dolu
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U redmine -d redmine"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redmine:
+    # redmine:6.1 + development/test gem'leri (bkz. docker/redmine-dev/Dockerfile)
+    build: docker/redmine-dev
+    image: redmine-org-chart-dev
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      RAILS_ENV: development            # eklenti kodu değişince yeniden yüklenir
+      REDMINE_DB_HOST: db
+      REDMINE_DB_USERNAME: redmine
+      REDMINE_DB_PASSWORD: ${POSTGRES_PASSWORD}
+      REDMINE_SECRET_KEY_BASE: ${REDMINE_SECRET_KEY_BASE:?.env içinde REDMINE_SECRET_KEY_BASE tanımlı olmalı}
+      REDMINE_PLUGINS_MIGRATE: "1"      # açılışta eklenti migration'larını çalıştırır
+    volumes:
+      - redmine-files:/usr/src/redmine/files
+      - ./plugins/redmine_org_chart:/usr/src/redmine/plugins/redmine_org_chart
+    ports:
+      - "127.0.0.1:3000:3000"
+
+volumes:
+  pgdata:
+  redmine-files:
