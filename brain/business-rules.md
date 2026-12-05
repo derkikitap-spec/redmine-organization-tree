@@ -18,7 +18,9 @@ Değerlendirme: kod kalitesi, mimari, güvenlik ve yetkilendirme, işletilebilir
 
 ## Kesinleşen kararlar
 
-_Henüz yok._
+| Tarih | Karar | Gerekçe |
+|---|---|---|
+| 2026-12-05 | Kişi **kendisini ve alt ağacını** (doğrudan ve dolaylı astlarını) görür. **Üstünü ve aynı seviyedekileri (aynı amire bağlı kişiler) göremez.** | Doküman sadece "amir astını görür, çalışan üstünü göremez" diyor; aynı seviye için bir şey söylemiyor. Belirsiz noktada en az yetki prensibi seçildi. Sunumda varsayım olarak belirtilecek. |
 
 ## Onay bekleyen öneriler
 
@@ -27,7 +29,7 @@ _Henüz yok._
 | 1 | Hiyerarşi kaynağı | AD `manager` niteliği (OU yapısı değil) |
 | 2 | Görünürlük derinliği | Amir tüm alt seviyeleri görür (sadece doğrudan astları değil) |
 | 3 | Ağaç kime açık | Ağacın yapısı (isim, unvan, birim) herkese açık; görevler sadece yetkili kişiye |
-| 4 | Kim kimi görür | Kişi kendisini ve alt ağacını görür; üstünü ve kardeşlerini göremez |
+| 4 | ~~Kim kimi görür~~ | ~~Kişi kendisini ve alt ağacını görür; üstünü ve kardeşlerini göremez~~ → kesinleşti (2026-12-05) |
 | 5 | Hiyerarşi ve proje yetkisi | Hiyerarşi Redmine proje yetkisini sadece eklenti ekranında ve salt okunur aşar |
 | 6 | Hariç tutulanlar | Gizli (`is_private`) işler ve eklentinin kapalı olduğu projeler (ör. teftiş, İK) hiyerarşiyle görünmez |
 | 7 | Admin | Redmine admin herkesi görür; görüntülemeleri loglanır |
