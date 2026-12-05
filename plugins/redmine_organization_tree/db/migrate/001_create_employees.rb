@@ -1,11 +1,11 @@
 # frozen_string_literal: true
 
-# Kurumdaki kişiler: her Redmine kullanıcısının amiri, unvanı ve birimi.
+# Kurumdaki çalışanlar: her Redmine kullanıcısının amiri, unvanı ve birimi.
 # Veri kurum dizininden (LDAP/AD) senkronlanır; gerçek kaynak dizindir, bu tablo onun kopyasıdır.
-# Her kullanıcı için en fazla bir satır.
-class CreateOrganizationMembers < ActiveRecord::Migration[7.2]
+# Her kullanıcı için en fazla bir satır (bir kişinin tek amiri olur).
+class CreateEmployees < ActiveRecord::Migration[7.2]
   def change
-    create_table :organization_members do |t|
+    create_table :employees do |t|
       t.references :user, null: false, index: { unique: true },
                           foreign_key: { on_delete: :cascade }
       t.references :manager, null: true, # en üstteki kişinin amiri yok

@@ -1,8 +1,8 @@
 # frozen_string_literal: true
 
-# Kurumdaki bir kişi: amiri, unvanı, birimi.
+# Kurumdaki bir çalışan: amiri, unvanı ve birimi.
 # Satırları sadece dizin senkronu yazar; elle düzenlenmez.
-class OrganizationMember < ApplicationRecord
+class Employee < ApplicationRecord
   belongs_to :user
   belongs_to :manager, class_name: 'User', optional: true
 

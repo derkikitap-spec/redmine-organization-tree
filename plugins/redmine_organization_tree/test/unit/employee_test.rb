@@ -2,7 +2,7 @@
 
 require_relative '../test_helper'
 
-class OrganizationMemberTest < ActiveSupport::TestCase
+class EmployeeTest < ActiveSupport::TestCase
   fixtures :users
 
   def test_links_user_to_manager
@@ -34,6 +34,6 @@ class OrganizationMemberTest < ActiveSupport::TestCase
   private
 
   def build_relation(user:, manager: nil, dn: 'uid=test,ou=people,dc=kurum,dc=gov,dc=tr')
-    OrganizationMember.new(user: user, manager: manager, dn: dn, synced_at: Time.current)
+    Employee.new(user: user, manager: manager, dn: dn, synced_at: Time.current)
   end
 end
