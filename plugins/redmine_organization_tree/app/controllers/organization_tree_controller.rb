@@ -1,0 +1,22 @@
+# frozen_string_literal: true
+
+# Organizasyon ağacı sayfası. Ağaç kademe kademe yüklenir:
+# sayfa giriş yapan kişi ve doğrudan astlarıyla açılır, bir kişiye tıklanınca onun astları istenir.
+class OrganizationTreeController < ApplicationController
+  before_action :require_login
+
+  # GET /organization_tree
+  def index
+    @me = Employee.includes(:user).find_by(user: User.current)
+    @direct_reports = Employee.direct_reports_of(User.current)
+  end
+
+  # GET /organization_tree/employees/:id/direct_reports
+  # Bir kişinin doğrudan astları; sayfaya eklenecek HTML parça döner.
+  def direct_reports
+    manager = User.find(params[:id])
+    render partial: 'employees', locals: { employees: Employee.direct_reports_of(manager) }
+  rescue ActiveRecord::RecordNotFound
+    render_404
+  end
+end

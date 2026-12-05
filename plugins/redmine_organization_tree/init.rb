@@ -9,4 +9,7 @@ Redmine::Plugin.register :redmine_organization_tree do
   url 'https://github.com/derkikitap-spec/redmine-organization-tree'
 
   requires_redmine version_or_higher: '6.0.0'
+
+  menu :top_menu, :organization_tree, { controller: 'organization_tree', action: 'index' },
+       caption: 'Organizasyon', if: proc { User.current.logged? }
 end

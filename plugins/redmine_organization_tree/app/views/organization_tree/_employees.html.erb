@@ -1,0 +1,17 @@
+<%# Bir kademedeki kişiler. Kişiye tıklanınca astları aynı parça olarak altına yüklenir. %>
+<ul class="organization-tree">
+  <% employees.each do |employee| %>
+    <li>
+      <details data-url="<%= organization_tree_direct_reports_path(employee.user_id) %>">
+        <summary>
+          <strong><%= employee.user.name %></strong>
+          <span class="organization-tree-info"><%= [employee.title, employee.department].compact_blank.join(' · ') %></span>
+        </summary>
+        <div class="organization-tree-children"></div>
+      </details>
+    </li>
+  <% end %>
+</ul>
+<% if employees.empty? %>
+  <p class="organization-tree-empty">Astı yok.</p>
+<% end %>
