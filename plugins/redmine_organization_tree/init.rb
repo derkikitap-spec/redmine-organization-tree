@@ -1,5 +1,8 @@
 # frozen_string_literal: true
 
+# Ana sayfa (/) organizasyon şemasına yönlensin. Redmine bu dosyayı her kod yüklemesinde çalıştırır.
+WelcomeController.prepend(RedmineOrganizationTree::WelcomeRedirect)
+
 Redmine::Plugin.register :redmine_organization_tree do
   name 'Organization Tree'
   author 'derkikitap'
