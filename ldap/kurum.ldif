@@ -18,13 +18,13 @@ title: Genel Müdür
 ou: Genel Müdürlük
 userPassword: {SSHA}w0Oj3VaseSTzah5JqS2m6V/zvWZhrsZE
 
-dn: uid=ahmet.kaya,ou=people,dc=kurum,dc=gov,dc=tr
+dn: uid=tolga.sen,ou=people,dc=kurum,dc=gov,dc=tr
 objectClass: inetOrgPerson
-uid: ahmet.kaya
-cn: Ahmet Kaya
-givenName: Ahmet
-sn: Kaya
-mail: ahmet.kaya@kurum.gov.tr
+uid: tolga.sen
+cn: Tolga Şen
+givenName: Tolga
+sn: Şen
+mail: tolga.sen@kurum.gov.tr
 title: Daire Başkanı
 ou: Bilgi İşlem Dairesi
 manager: uid=mehmet.demir,ou=people,dc=kurum,dc=gov,dc=tr
@@ -63,7 +63,7 @@ sn: Yılmaz
 mail: ayse.yilmaz@kurum.gov.tr
 title: Şube Müdürü
 ou: Yazılım Şubesi
-manager: uid=ahmet.kaya,ou=people,dc=kurum,dc=gov,dc=tr
+manager: uid=tolga.sen,ou=people,dc=kurum,dc=gov,dc=tr
 userPassword: {SSHA}w0Oj3VaseSTzah5JqS2m6V/zvWZhrsZE
 
 dn: uid=emre.sahin,ou=people,dc=kurum,dc=gov,dc=tr
@@ -75,7 +75,7 @@ sn: Şahin
 mail: emre.sahin@kurum.gov.tr
 title: Şube Müdürü
 ou: Sistem ve Ağ Şubesi
-manager: uid=ahmet.kaya,ou=people,dc=kurum,dc=gov,dc=tr
+manager: uid=tolga.sen,ou=people,dc=kurum,dc=gov,dc=tr
 userPassword: {SSHA}w0Oj3VaseSTzah5JqS2m6V/zvWZhrsZE
 
 dn: uid=fatma.ozturk,ou=people,dc=kurum,dc=gov,dc=tr
@@ -270,13 +270,13 @@ ou: Eğitim Şubesi
 manager: uid=burak.aydin,ou=people,dc=kurum,dc=gov,dc=tr
 userPassword: {SSHA}w0Oj3VaseSTzah5JqS2m6V/zvWZhrsZE
 
-dn: uid=cem.karaca,ou=people,dc=kurum,dc=gov,dc=tr
+dn: uid=cenk.aras,ou=people,dc=kurum,dc=gov,dc=tr
 objectClass: inetOrgPerson
-uid: cem.karaca
-cn: Cem Karaca
-givenName: Cem
-sn: Karaca
-mail: cem.karaca@kurum.gov.tr
+uid: cenk.aras
+cn: Cenk Aras
+givenName: Cenk
+sn: Aras
+mail: cenk.aras@kurum.gov.tr
 title: Memur
 ou: Eğitim Şubesi
 manager: uid=burak.aydin,ou=people,dc=kurum,dc=gov,dc=tr

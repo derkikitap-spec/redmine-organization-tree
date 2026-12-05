@@ -79,15 +79,15 @@ SELECT p.id, t.id, v.subject, s.id, pr.id, author.id, assignee.id,
        CASE WHEN s.is_closed THEN now() END
 FROM (VALUES
   -- proje,             görev,                                   atanan,          yazan,           tip,       durum,         öncelik,  bitişe kalan gün
-  ('bilgi-islem',      'e-Belge entegrasyonu',                   'ahmet.kaya',    'mehmet.demir',  'Özellik', 'Yapılıyor',   'Yüksek',  -3),
-  ('bilgi-islem',      'Personel portalı giriş sayfası',         'ayse.yilmaz',   'ahmet.kaya',    'Özellik', 'Yapılıyor',   'Normal',  10),
+  ('bilgi-islem',      'e-Belge entegrasyonu',                   'tolga.sen',     'mehmet.demir',  'Özellik', 'Yapılıyor',   'Yüksek',  -3),
+  ('bilgi-islem',      'Personel portalı giriş sayfası',         'ayse.yilmaz',   'tolga.sen',     'Özellik', 'Yapılıyor',   'Normal',  10),
   ('bilgi-islem',      'VPN bağlantı kopması',                   'ali.kurt',      'ayse.yilmaz',   'Hata',    'Yeni',        'Acil',    -2),
   ('bilgi-islem',      'Raporlama ekranı yavaş açılıyor',        'ali.kurt',      'ayse.yilmaz',   'Hata',    'Yapılıyor',   'Yüksek',   4),
   ('bilgi-islem',      'Veritabanı sürüm yükseltmesi',           'selin.koc',     'ayse.yilmaz',   'Özellik', 'Yeni',        'Normal',  -7),
   ('bilgi-islem',      'Mobil uygulama bildirim hatası',         'selin.koc',     'ayse.yilmaz',   'Hata',    'Geribildirim','Normal',   6),
   ('bilgi-islem',      'Test ortamı kurulumu',                   'murat.aksoy',   'ayse.yilmaz',   'Destek',  'Çözüldü',     'Normal',   2),
   ('bilgi-islem',      'Kod inceleme süreci dokümanı',           'deniz.polat',   'ayse.yilmaz',   'Destek',  'Kapatıldı',   'Düşük',   -1),
-  ('bilgi-islem',      'Yedekleme sunucusu disk uyarısı',        'emre.sahin',    'ahmet.kaya',    'Hata',    'Yapılıyor',   'Yüksek',   3),
+  ('bilgi-islem',      'Yedekleme sunucusu disk uyarısı',        'emre.sahin',    'tolga.sen',     'Hata',    'Yapılıyor',   'Yüksek',   3),
   ('bilgi-islem',      'Güvenlik duvarı kural gözden geçirmesi', 'kemal.erdem',   'emre.sahin',    'Destek',  'Yeni',        'Normal',  12),
   ('bilgi-islem',      'Sunucu sertifika yenileme',              'kemal.erdem',   'emre.sahin',    'Destek',  'Yeni',        'Acil',    -4),
   ('bilgi-islem',      'Kablosuz ağ kapsama sorunu',             'gizem.cetin',   'emre.sahin',    'Hata',    'Yapılıyor',   'Normal',   8),
@@ -118,7 +118,7 @@ FROM (VALUES
   ('insan-kaynaklari', 'Uzaktan eğitim platformu içerikleri',    'tuba.gunes',    'burak.aydin',   'Özellik', 'Yapılıyor',   'Normal',  -6),
   ('insan-kaynaklari', 'Mesleki gelişim anketi',                 'oguz.bulut',    'burak.aydin',   'Destek',  'Kapatıldı',   'Düşük',   -2),
   ('insan-kaynaklari', 'Görevde yükselme sınavı',                'oguz.bulut',    'burak.aydin',   'Özellik', 'Yeni',        'Yüksek',  30),
-  ('insan-kaynaklari', 'Eğitim salonu rezervasyonu',             'cem.karaca',    'burak.aydin',   'Destek',  'Yeni',        'Düşük',    3)
+  ('insan-kaynaklari', 'Eğitim salonu rezervasyonu',             'cenk.aras',     'burak.aydin',   'Destek',  'Yeni',        'Düşük',    3)
 ) v(project, subject, assignee, author, tracker, status, priority, due_in_days)
 JOIN projects p            ON p.identifier = v.project
 JOIN trackers t            ON t.name = v.tracker
