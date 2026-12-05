@@ -1,0 +1,87 @@
+# Teknik Kararlar
+
+Teknik kararlar, alternatifleri ve gerekçeleri burada tutulur. İş kuralları `business-rules.md` dosyasında.
+
+Format: her karar tarihli, kısa ve gerekçeli. Değişen karar silinmez, üstü çizilir ve yenisi eklenir.
+
+## Kesinleşen kararlar
+
+| Tarih | Karar | Alternatif | Gerekçe |
+|---|---|---|---|
+| 2026-12-05 | Eklenti **Ruby** ile, Redmine'ın kendi eklenti yapısıyla (`plugins/`) yazılır. | Redmine REST API'sini kullanan ayrı bir .NET servisi | Değerlendirmede "Redmine eklenti pratiklerine uyum" isteniyor. Ayrı servis eklenti sayılmaz; giriş ve yetkiyi iki yere bölerek riski artırır. |
+| 2026-12-05 | Lokal Kubernetes için **OrbStack'in kendi Kubernetes'i** kullanılır. | k3d, kind, minikube | OrbStack makinede zaten kurulu; ek kurulum yok, tek tıkla açılıyor, Lens bağlanabiliyor. CI'da (OrbStack yok) kind/k3d kullanılır. |
+
+## Onay bekleyen öneriler
+
+### Ortam
+
+| # | Konu | Öneri | Gerekçe |
+|---|---|---|---|
+| 1 | Redmine | Resmi Docker Hub imajı `redmine:6`; Redmine'ın kendi koduna dokunulmaz | Derlemeye gerek yok, eklenti `plugins/` klasörüne bağlanır |
+| 2 | Veritabanı | PostgreSQL (`postgres:18`, makinede mevcut), ayrı container ve volume | accounting-crm ile çakışmasın; 5432 dışarıya açılmaz ya da 5433 kullanılır |
+| 3 | Active Directory | Simüle: OpenLDAP container'ı + sahte kurum LDIF'i (~30 kişi, 4 seviye) | Kurumun AD'sine erişim yok; Redmine için ikisi de LDAP |
+| 4 | Lokal geliştirme | Docker Compose (Redmine + Postgres + OpenLDAP); Ruby makineye kurulmaz | Her şey container'da, tek komutla ayağa kalkar |
+
+### Eklenti
+
+| # | Konu | Öneri | Alternatif | Gerekçe |
+|---|---|---|---|---|
+| 5 | LDAP ile giriş | Redmine'ın kendi `AuthSourceLdap`'ı (ilk girişte kullanıcı oluşturma) | Eklentide yeniden yazmak | Hazır ve test edilmiş; eklenti sadece hiyerarşiyi ekler |
+| 6 | Hiyerarşi verisi | Ayrı tablo `org_chart_relations` (user_id, manager_id, dn, title, department, synced_at), adjacency list | User custom field; closure table | Custom field string tutar ve admin arayüzünden elle değiştirilebilir. Closure table gereksiz, birkaç bin kişi bellekte cache'lenir (anahtar = son sync zamanı) |
+| 7 | Senkron | Periyodik rake task (K8s CronJob) + admin "Şimdi senkronla" butonu | Sadece girişte senkron; hazır `redmine_ldap_sync` eklentisi | Girişte senkronda hiç giriş yapmamış kişiler ağaçta görünmez. Hazır eklenti bakımsız ve Redmine 6 ile uyumsuz |
+| 8 | Ana sayfa | `view_welcome_index_*` hook'u + bağımsız `/org_chart` sayfası | Welcome view'ını override etmek | Çekirdeğe dokunmadan, sürüm yükseltmeye dayanıklı |
+| 9 | Arayüz | Redmine'da hazır gelen jQuery + `<ul>/<details>`, kişi paneli AJAX ile yüklenir | React/Vue | Ek build zinciri yok, Redmine görünümüyle uyumlu |
+| 10 | Yetki kontrolü | Tek karar noktası `AccessPolicy#can_view?(viewer, target)`, sunucu tarafında | Arayüzde gizleme | UI gizlemesi güvenlik değildir; tek nokta kolay test edilir |
+| 11 | Hiyerarşinin proje yetkisiyle ilişkisi | **C:** sadece eklenti ekranında, salt okunur genişletme; `is_private` işler ve eklentinin kapalı olduğu projeler hariç | A) Kesişim (hiyerarşi ∩ Redmine görünürlüğü): güvenli ama amir projeye üye değilse astını göremez. B) `Issue.visible_condition` patch'i ile global genişletme: tutarlı ama çekirdeğe derin patch, sızıntı yüzeyi büyük | Değer üretir, sızıntı kontrollü. Eksisi: normal listelerde "üstün işini gizle" kuralını karşılamaz (bkz. business-rules açık soru 3) |
+| 12 | Testler | Redmine'ın minitest altyapısı (`rake redmine:plugins:test`); AccessPolicy için durumlar: kendisi, doğrudan ast, dolaylı ast, üst, kardeş, admin, kilitli kullanıcı, döngü | — | Yetki kuralı case'in kalbi, en yoğun test orada |
+
+Eklenti yapısı:
+
+```
+plugins/redmine_org_chart/
+├── init.rb                           # Redmine::Plugin.register, settings
+├── app/models/org_chart_relation.rb
+├── app/services/org_chart/
+│   ├── ldap_sync.rb                  # AD → tablo (Redmine LDAP ayarı + net-ldap)
+│   ├── hierarchy.rb                  # ağaç, alt ağaç, döngü tespiti (cache'li)
+│   └── access_policy.rb              # can_view?(viewer, target)
+├── app/controllers/org_chart_controller.rb  # tree.json, people/:id
+├── app/views/...
+├── lib/redmine_org_chart/hooks.rb    # welcome sayfası hook'u
+├── lib/tasks/org_chart.rake          # redmine_org_chart:sync
+├── db/migrate/
+└── test/{unit,functional,integration}
+```
+
+### Platform ve işletim
+
+| # | Konu | Öneri | Gerekçe |
+|---|---|---|---|
+| 13 | Platform | On-prem Kubernetes; demo için lokalde OrbStack Kubernetes | Kamu kurumu: veri yerelliği / KVKK |
+| 14 | İmaj | `redmine:6.x` + eklenti gömülü, değiştirilemez (immutable) imaj | Volume ile eklenti mount etmek sürüm takibini bozar |
+| 15 | Veritabanı (prod) | CloudNativePG; base backup + WAL arşivi ile PITR (RPO ~5 dk) | Operatör yedeği ve failover'ı yönetir |
+| 16 | Ekler (dosyalar) | RWX PVC; 2 replika | Redmine oturumu cookie'de, çoklu replika mümkün |
+| 17 | Giriş | Ingress (nginx) + cert-manager (kurum içi CA); AD'ye LDAPS :636, salt okunur bind hesabı | — |
+| 18 | CI/CD | rubocop → testler (Redmine + Postgres + OpenLDAP) → imaj build → Trivy → registry → Argo CD ile staging → manuel onayla prod; migration'lar pre-sync Job | GitOps: cluster durumu Git'te |
+| 19 | İzleme | kube-prometheus-stack + Loki + blackbox probe; eklenti metrikleri: son sync zamanı, kullanıcı sayısı, döngü sayısı; "sync 2 saatten eski" alarmı | Eklentiye özel sağlık da izlenir |
+| 20 | Yedekleme | DB: CNPG → MinIO; dosyalar: restic CronJob → MinIO; manifest'ler Git'te; restore tatbikatı demoda gösterilir | Yedek, geri yüklenebildiği kadar değerlidir |
+
+```
+             Ingress (nginx + cert-manager, kurum içi CA)
+                          │
+        Redmine Deployment (imaj + eklenti gömülü, 2 replika)
+          │            │                 │
+   CNPG PostgreSQL   RWX PVC          LDAPS :636 → AD (salt okunur bind hesabı)
+   (WAL → MinIO)     (ekler)
+          │
+   CronJob: org sync │ CronJob: dosya yedeği (restic → MinIO)
+   Monitoring: kube-prometheus-stack + Loki + blackbox
+```
+
+Zaman daralırsa ilk kesilecekler: Argo CD (yerine düz `kubectl apply`), Loki, çoklu replika. Eklenti, testler ve çalışan demo pazarlık konusu değil.
+
+## Açık sorular (cevap bekleyen)
+
+1. Ölçek ne (kullanıcı sayısı, birden fazla domain/forest)?
+2. Mevcut platform ne (K8s, registry, object storage)?
+3. RPO/RTO beklentisi ne?

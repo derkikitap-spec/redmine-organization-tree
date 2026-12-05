@@ -1,0 +1,21 @@
+# Gizli bilgiler
+.env
+*.pem
+*.key
+
+# Lokal Docker verileri
+data/
+
+# Ruby / Redmine
+log/
+tmp/
+coverage/
+*.gem
+.bundle/
+vendor/bundle/
+
+# Editör / işletim sistemi
+.DS_Store
+.idea/
+.vscode/*
+!.vscode/extensions.json
