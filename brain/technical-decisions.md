@@ -12,6 +12,9 @@ Format: her karar tarihli, kısa ve gerekçeli. Değişen karar silinmez, üstü
 | 2026-12-05 | Lokal Kubernetes için **OrbStack'in kendi Kubernetes'i** kullanılır. | k3d, kind, minikube | OrbStack makinede zaten kurulu; ek kurulum yok, tek tıkla açılıyor, Lens bağlanabiliyor. CI'da (OrbStack yok) kind/k3d kullanılır. |
 | 2026-12-05 | Geçici seed verisi yok: dizin sunucusu (LDAP) en başta ayağa kalkar, sahte kurum doğrudan dizine yüklenir; eklenti baştan LDAP'a karşı geliştirilir. | Önce DB'ye seed, LDAP en sonda | Case hem girişin hem hiyerarşinin dizinden gelmesini istiyor; seed sonunda atılacak iş olurdu. Gerçek kaynağa karşı geliştirmek entegrasyon sorunlarını erken gösterir. |
 | 2026-12-05 | Lokal dizin sunucusu **OpenLDAP** (osixia imajı); sahte kurum bir **LDIF** dosyasıyla yüklenir. Kullanıcı adı niteliği (`uid` ↔ AD'de `sAMAccountName`) ayar olarak tutulur. | Samba AD; 389 DS; Node.js ile sahte LDAP sunucusu | En hızlı kurulum, veri repoda okunabilir bir dosyada. Sahte Node sunucusu LDAP protokolünü taklit etmek zorunda kalır ve kendi varsayımlarımıza karşı test etmiş oluruz. Gerçek AD'ye geçişte değişen ayardır, kod değil. |
+| 2026-12-05 | **Redmine'ın kendi tablolarının yapısına dokunulmaz** (kolon eklenmez, değiştirilmez). Eklentinin verisi eklentinin kendi tablolarında durur ve Redmine tablolarına foreign key ile bağlanır. Redmine tablolarına veri yazmak gerektiğinde (ör. kullanıcı oluşturmak) Redmine'ın kendi modelleri kullanılır, elle SQL yazılmaz. | `users` tablosuna `manager_id` vb. kolon eklemek | Redmine sürüm yükseltmelerinde sorun yaşanmasın; aynı tabloya dokunan başka eklentilerle çakışılmasın; eklenti kaldırıldığında Redmine'ın tabloları temiz kalsın. |
+| 2026-12-05 | Hiyerarşi eklentinin kendi tablosu **`employees`**'ta tutulur (model `Employee`): her kullanıcının tek satırı, `manager_id` amirini gösterir (adjacency list, 1:N: bir kişinin tek amiri, bir amirin çok astı). | `users`'a `manager_id` kolonu; ayrı kenar tablosu (M:N, birden çok amir); closure table / nested set / path enumeration | AD'de `manager` tek değerli, yani gerçek ilişki 1:N. En sade model; alt ağaç birkaç bin kişi için bellekte hesaplanır. Closure/nested set sorguyu hızlandırır ama her senkronda yeniden hesap ister, bu ölçekte gereksiz karmaşa. |
+| 2026-12-05 | Dizindeki veri DB'ye **kopyalanır** (saatlik senkron); ağaç ve yetki kararı DB'deki kopyadan okunur. Senkronu `redmine_organization_tree:sync` rake task'ı yapar; K8s'te **CronJob** (`0 * * * *`) tetikler, geliştirmede elle `bin/sync`, ayrıca admin ekranında "Şimdi senkronla" butonu. | Her istekte LDAP'ı okuyup cache'lemek (DB'de tutmamak); Sidekiq/Redis iş kuyruğu; sunucunun cron'u | LDAP kapalıyken de ağaç ve yetki çalışır; hiç giriş yapmamış kişiler de ağaçta görünür ve iş atanabilir; admin ne senkronlandığını görür. Redmine'da zamanlayıcı yok; K8s'in kendi CronJob'u ek bileşen gerektirmez. |
 
 ## Onay bekleyen öneriler
 
@@ -29,8 +32,8 @@ Format: her karar tarihli, kısa ve gerekçeli. Değişen karar silinmez, üstü
 | # | Konu | Öneri | Alternatif | Gerekçe |
 |---|---|---|---|---|
 | 5 | LDAP ile giriş | Redmine'ın kendi `AuthSourceLdap`'ı (ilk girişte kullanıcı oluşturma) | Eklentide yeniden yazmak | Hazır ve test edilmiş; eklenti sadece hiyerarşiyi ekler |
-| 6 | Hiyerarşi verisi | Ayrı tablo `organization_members` (user_id, manager_id, dn, title, department, synced_at), adjacency list | User custom field; closure table | Custom field string tutar ve admin arayüzünden elle değiştirilebilir. Closure table gereksiz, birkaç bin kişi bellekte cache'lenir (anahtar = son sync zamanı) |
-| 7 | Senkron | Periyodik rake task (K8s CronJob) + admin "Şimdi senkronla" butonu | Sadece girişte senkron; hazır `redmine_ldap_sync` eklentisi | Girişte senkronda hiç giriş yapmamış kişiler ağaçta görünmez. Hazır eklenti bakımsız ve Redmine 6 ile uyumsuz |
+| 6 | ~~Hiyerarşi verisi~~ | → Kesinleşti (`employees`) | | |
+| 7 | ~~Senkron~~ | → Kesinleşti (saatlik CronJob + buton). Not: hazır `redmine_ldap_sync` eklentisi bakımsız ve Redmine 6 ile uyumsuz | | |
 | 8 | Ana sayfa | `view_welcome_index_*` hook'u + bağımsız `/organization_tree` sayfası | Welcome view'ını override etmek | Çekirdeğe dokunmadan, sürüm yükseltmeye dayanıklı |
 | 9 | Arayüz | Redmine'da hazır gelen jQuery + `<ul>/<details>`, kişi paneli AJAX ile yüklenir | React/Vue | Ek build zinciri yok, Redmine görünümüyle uyumlu |
 | 10 | Yetki kontrolü | Tek karar noktası `TaskVisibilityRule#can_view?(viewer, target)`, sunucu tarafında | Arayüzde gizleme | UI gizlemesi güvenlik değildir; tek nokta kolay test edilir |
@@ -42,7 +45,7 @@ Eklenti yapısı:
 ```
 plugins/redmine_organization_tree/
 ├── init.rb                                  # Redmine::Plugin.register, ayarlar
-├── app/models/organization_member.rb        # kurumdaki kişi: amiri, unvanı, birimi
+├── app/models/employee.rb                   # kurumdaki çalışan: amiri, unvanı, birimi
 ├── app/services/organization_tree/
 │   ├── ldap/people_reader.rb                # LDAP'tan kişileri okur
 │   ├── ldap/person.rb                       # LDAP'taki bir kişi (sade nesne)
