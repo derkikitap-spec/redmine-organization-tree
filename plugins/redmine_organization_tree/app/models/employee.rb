@@ -16,4 +16,19 @@ class Employee < ApplicationRecord
                 .where(manager_id: manager.id)
                 .order('users.firstname', 'users.lastname')
   end
+
+  # employee, manager'ın altında mı (doğrudan ya da dolaylı)?
+  # Tek sorgu: employee'den başlayıp amir zincirini yukarı doğru çıkarır, zincirde manager var mı bakar.
+  # UNION tekrar eden satırı atar; veride döngü olsa da (A'nın amiri B, B'nin amiri A) sorgu biter.
+  def self.reports_to?(employee, manager)
+    sql = <<~SQL.squish
+      WITH RECURSIVE managers_above(user_id) AS (
+        SELECT manager_id FROM employees WHERE user_id = :employee_id
+        UNION
+        SELECT e.manager_id FROM employees e JOIN managers_above m ON e.user_id = m.user_id
+      )
+      SELECT 1 FROM managers_above WHERE user_id = :manager_id LIMIT 1
+    SQL
+    connection.select_value(sanitize_sql([sql, { employee_id: employee.id, manager_id: manager.id }])).present?
+  end
 end

@@ -2,7 +2,8 @@
 <ul class="organization-tree">
   <% employees.each do |employee| %>
     <li>
-      <details data-url="<%= organization_tree_direct_reports_path(employee.user_id) %>">
+      <details data-url="<%= organization_tree_direct_reports_path(employee.user_id) %>"
+               data-tasks-url="<%= organization_tree_tasks_path(employee.user_id) %>">
         <summary>
           <strong><%= employee.user.name %></strong>
           <span class="organization-tree-info"><%= [employee.title, employee.department].compact_blank.join(' · ') %></span>

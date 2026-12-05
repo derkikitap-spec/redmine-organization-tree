@@ -1,0 +1,31 @@
+<%# Bir kişinin açık görevleri (sağdaki panel). %>
+<h3><%= person.name %> – açık görevler (<%= tasks.size %>)</h3>
+
+<% if tasks.empty? %>
+  <p class="nodata">Açık görevi yok.</p>
+<% else %>
+  <table class="list issues">
+    <thead>
+      <tr>
+        <th>#</th>
+        <th>Görev</th>
+        <th>Proje</th>
+        <th>Durum</th>
+        <th>Öncelik</th>
+        <th>Bitiş</th>
+      </tr>
+    </thead>
+    <tbody>
+      <% tasks.each do |task| %>
+        <tr class="<%= cycle('odd', 'even') %>">
+          <td><%= link_to task.id, issue_path(task) %></td>
+          <td class="subject"><%= link_to task.subject, issue_path(task) %></td>
+          <td><%= task.project.name %></td>
+          <td><%= task.status.name %></td>
+          <td><%= task.priority.name %></td>
+          <td class="<%= 'overdue' if task.overdue? %>"><%= format_date(task.due_date) %></td>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
+<% end %>

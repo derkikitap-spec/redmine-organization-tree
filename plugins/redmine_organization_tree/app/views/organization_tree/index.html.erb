@@ -1,11 +1,18 @@
 <h2>Organizasyon</h2>
 
 <% if @me %>
-  <p>
-    <strong><%= @me.user.name %></strong>
-    <span class="organization-tree-info"><%= [@me.title, @me.department].compact_blank.join(' · ') %></span>
-  </p>
-  <%= render partial: 'employees', locals: { employees: @direct_reports } %>
+  <div class="organization-tree-layout">
+    <div class="organization-tree-column">
+      <p class="organization-tree-me" data-tasks-url="<%= organization_tree_tasks_path(@me.user_id) %>">
+        <strong><%= @me.user.name %></strong>
+        <span class="organization-tree-info"><%= [@me.title, @me.department].compact_blank.join(' · ') %></span>
+      </p>
+      <%= render partial: 'employees', locals: { employees: @direct_reports } %>
+    </div>
+    <div id="organization-tree-tasks" class="organization-tree-column">
+      <p class="nodata">Görevlerini görmek için bir kişi seçin.</p>
+    </div>
+  </div>
 <% else %>
   <p class="nodata">Kurum dizininde kaydınız bulunamadı.</p>
 <% end %>
@@ -16,10 +23,31 @@
     .organization-tree summary { cursor: pointer; padding: 4px 0; }
     .organization-tree-info { color: #777; margin-left: 0.5em; }
     .organization-tree-empty { color: #999; padding-left: 1.5em; margin: 2px 0; }
+    .organization-tree-layout { display: flex; gap: 2em; flex-wrap: wrap; align-items: flex-start; }
+    .organization-tree-column { flex: 1 1 360px; min-width: 0; }
+    .organization-tree-me { cursor: pointer; }
+    .organization-tree-selected > strong { text-decoration: underline; }
+    #organization-tree-tasks table.list td.subject { text-align: left; }
+    #organization-tree-tasks .overdue { color: #c00; font-weight: bold; }
   </style>
 <% end %>
 
 <%= javascript_tag do %>
+  // Bir kişiye tıklanınca görevlerini sunucudan ister ve sağdaki panele koyar.
+  document.addEventListener('click', function (event) {
+    var clicked = event.target.closest('summary, .organization-tree-me');
+    if (!clicked) return;
+    var source = clicked.matches('summary') ? clicked.parentElement : clicked;
+    if (!source.dataset.tasksUrl) return;
+
+    document.querySelectorAll('.organization-tree-selected').forEach(function (el) { el.classList.remove('organization-tree-selected'); });
+    clicked.classList.add('organization-tree-selected');
+
+    fetch(source.dataset.tasksUrl, { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+      .then(function (response) { return response.text(); })
+      .then(function (html) { document.getElementById('organization-tree-tasks').innerHTML = html; });
+  });
+
   // Bir kişi ilk kez açıldığında astlarını sunucudan ister ve altına ekler.
   document.addEventListener('toggle', function (event) {
     var details = event.target;

@@ -19,4 +19,16 @@ class OrganizationTreeController < ApplicationController
   rescue ActiveRecord::RecordNotFound
     render_404
   end
+
+  # GET /organization_tree/employees/:id/tasks
+  # Bir kişinin açık görevleri. Sadece kendisi ve üstündekiler görebilir; diğerlerine 404
+  # (kişinin varlığı da sızdırılmaz).
+  def tasks
+    person = User.find(params[:id])
+    return render_404 unless OrganizationTree::TaskVisibility.allowed?(User.current, person)
+
+    render partial: 'tasks', locals: { person: person, tasks: OrganizationTree::TaskVisibility.open_tasks_of(person) }
+  rescue ActiveRecord::RecordNotFound
+    render_404
+  end
 end

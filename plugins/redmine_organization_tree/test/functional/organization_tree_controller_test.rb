@@ -4,7 +4,8 @@ require_relative '../test_helper'
 
 class OrganizationTreeControllerTest < Redmine::ControllerTest
   tests OrganizationTreeController
-  fixtures :users, :email_addresses
+  fixtures :users, :email_addresses, :projects, :members, :member_roles, :roles, :trackers,
+           :projects_trackers, :enabled_modules, :issue_statuses, :enumerations, :issues
 
   # John (2) → Dave (3) → Some (7)
   def setup
@@ -41,6 +42,22 @@ class OrganizationTreeControllerTest < Redmine::ControllerTest
   def test_unknown_person_returns_404
     @request.session[:user_id] = 2
     get :direct_reports, params: { id: 999 }, xhr: true
+
+    assert_response :not_found
+  end
+
+  def test_manager_sees_report_tasks
+    Issue.generate!(project_id: 1, assigned_to: User.find(3), subject: 'Dave görevi')
+    @request.session[:user_id] = 2
+    get :tasks, params: { id: 3 }, xhr: true
+
+    assert_response :success
+    assert_select 'td.subject', text: 'Dave görevi'
+  end
+
+  def test_employee_cannot_see_manager_tasks
+    @request.session[:user_id] = 3
+    get :tasks, params: { id: 2 }, xhr: true
 
     assert_response :not_found
   end
