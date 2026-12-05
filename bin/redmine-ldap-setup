@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# Redmine'a LDAP kimlik doğrulama tanımını yapar (scripts/ldap_auth_source.rb).
+# Tekrar çalıştırmak güvenli.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+docker compose up -d --wait db ldap
+docker compose up -d redmine
+docker compose exec -T redmine bundle exec rails runner scripts/ldap_auth_source.rb 2>&1 \
+  | grep -v -e 'warning: ostruct' -e 'add ostruct to your Gemfile'
