@@ -1,5 +1,13 @@
-<%# Bir kişinin açık görevleri (sağdaki panel). %>
-<h3><%= person.name %> – açık görevler (<%= tasks.size %>)</h3>
+<%# Seçilen kişinin bilgileri ve açık görevleri (şemanın altındaki panel). %>
+<h3><%= person.name %></h3>
+<table class="organization-tree-person-info">
+  <tr><th>Unvan</th><td><%= person_employee_record&.title.presence || '—' %></td></tr>
+  <tr><th>Birim</th><td><%= person_employee_record&.department.presence || '—' %></td></tr>
+  <tr><th>E-posta</th><td><%= person.mail.present? ? mail_to(person.mail) : '—' %></td></tr>
+  <tr><th>Amiri</th><td><%= person_employee_record&.manager&.name || '—' %></td></tr>
+</table>
+
+<h3>Açık görevler (<%= tasks.size %>)</h3>
 
 <% if tasks.empty? %>
   <p class="nodata">Açık görevi yok.</p>

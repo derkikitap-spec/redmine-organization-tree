@@ -14,11 +14,22 @@ class OrganizationTreeControllerTest < Redmine::ControllerTest
     employee(7, manager: 3, title: 'Uzman')
   end
 
+  def test_page_shows_my_manager_without_tasks
+    @request.session[:user_id] = 3   # Dave: amiri John
+    get :index
+
+    assert_response :success
+    assert_select '.org-chart > ul > li > .org-node-manager-only .org-name', text: 'John Smith'
+    assert_select '.org-node-manager-only[data-tasks-url]', count: 0   # amirin görevleri istenemez
+    assert_select '.org-chart ul ul > li > .org-node .org-name', text: 'Dave Lopper'
+  end
+
   def test_page_shows_me_and_my_direct_reports_only
     @request.session[:user_id] = 2
     get :index
 
     assert_response :success
+    assert_select '.org-node-manager-only', count: 0   # John'un amiri yok
     assert_select '.org-chart > ul > li > .org-node .org-name', text: 'John Smith'
     assert_select '.org-chart ul ul .org-name', text: 'Dave Lopper'
     assert_select '.org-chart ul ul li', count: 1 # Some (Dave'in astı) ilk açılışta gelmez
@@ -55,6 +66,8 @@ class OrganizationTreeControllerTest < Redmine::ControllerTest
 
     assert_response :success
     assert_select 'td.subject', text: 'Dave görevi'
+    assert_select '.organization-tree-person-info td', text: 'Şube Müdürü'   # unvan
+    assert_select '.organization-tree-person-info td', text: 'John Smith'    # amiri
   end
 
   def test_employee_cannot_see_manager_tasks

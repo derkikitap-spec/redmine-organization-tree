@@ -6,8 +6,10 @@ class OrganizationTreeController < ApplicationController
   before_action :require_login
 
   # GET /organization_tree
+  # Şema: bir üstteki amir (sadece adı ve unvanı) → giriş yapan kişi → doğrudan astları.
   def index
     @me = Employee.includes(:user).find_by(user: User.current)
+    @my_manager = Employee.manager_of(@me)
     @direct_reports = Employee.direct_reports_of(User.current)
   end
 
@@ -27,7 +29,9 @@ class OrganizationTreeController < ApplicationController
     person = User.find(params[:id])
     return render_404 unless OrganizationTree::TaskVisibility.allowed?(User.current, person)
 
-    render partial: 'tasks', locals: { person: person, tasks: OrganizationTree::TaskVisibility.open_tasks_of(person) }
+    render partial: 'tasks', locals: { person: person,
+                                       person_employee_record: Employee.includes(:manager).find_by(user: person),
+                                       tasks: OrganizationTree::TaskVisibility.open_tasks_of(person) }
   rescue ActiveRecord::RecordNotFound
     render_404
   end

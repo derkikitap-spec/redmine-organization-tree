@@ -20,6 +20,13 @@ class Employee < ApplicationRecord
                 .order('users.firstname', 'users.lastname')
   end
 
+  # Bir çalışanın bir üstündeki amir (Employee kaydı, kullanıcısıyla). Amiri yoksa ya da amir kilitliyse nil.
+  def self.manager_of(employee)
+    return nil if employee&.manager_id.nil?
+
+    joins(:user).merge(User.active).preload(:user).find_by(user_id: employee.manager_id)
+  end
+
   # employee, manager'ın altında mı (doğrudan ya da dolaylı)?
   # Tek sorgu: employee'den başlayıp amir zincirini yukarı doğru çıkarır, zincirde manager var mı bakar.
   # UNION tekrar eden satırı atar; veride döngü olsa da (A'nın amiri B, B'nin amiri A) sorgu biter.

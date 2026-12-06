@@ -21,6 +21,7 @@ Değerlendirme: kod kalitesi, mimari, güvenlik ve yetkilendirme, işletilebilir
 | Tarih | Karar | Gerekçe |
 |---|---|---|
 | 2026-12-05 | Kişi **kendisini ve alt ağacını** (doğrudan ve dolaylı astlarını) görür. **Üstünü ve aynı seviyedekileri (aynı amire bağlı kişiler) göremez.** | Doküman sadece "amir astını görür, çalışan üstünü göremez" diyor; aynı seviye için bir şey söylemiyor. Belirsiz noktada en az yetki prensibi seçildi. Sunumda varsayım olarak belirtilecek. |
+| 2026-12-06 | Şemada kişinin **sadece bir üstündeki amiri** görünür: adı ve unvanı, "Amiriniz" etiketiyle. Amirin **görevleri görünmez**, kutusu tıklanamaz; amirin amiri ve aynı seviyedeki kişiler gösterilmez. | Kişi kime bağlı olduğunu bilsin; görev görünürlüğü kuralı değişmez (üstün görevleri yine 404). |
 | 2026-12-05 | **Hiç giriş yapmamış çalışan da ağaçta görünür:** senkron, Redmine kullanıcısını (şifresiz, dizine bağlı) kendisi oluşturur. | Ağaç baştan tam olur; henüz giriş yapmamış birine de iş atanabilir. |
 | 2026-12-05 | **Dizinden çıkarılan çalışan Redmine'da kilitlenir, silinmez;** ağaçtan düşer. | Eski işleri ve geçmişi korunur, artık giriş yapamaz. AD'de "devre dışı" hesaplar da aynı şekilde ele alınacak (adım 17). |
 | 2026-12-05 | Redmine'da aynı kullanıcı adıyla **yerel (dizine bağlı olmayan) bir hesap varsa senkron ona dokunmaz,** raporda uyarı verir. | Yerel admin gibi hesapların yetkisi karışmasın. |
