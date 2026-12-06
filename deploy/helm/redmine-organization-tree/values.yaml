@@ -1,0 +1,40 @@
+# Ortama göre değişen ayarların hepsi burada. Kurumun ortamı için ayrı bir values dosyası verilir.
+# Şifreler burada DEĞİL: kurulumdan önce "<release>-secrets" adlı Secret oluşturulur (bkz. bin/k8s-secrets).
+
+image:
+  repository: redmine-organization-tree   # CI'dan sonra: ghcr.io/derkikitap-spec/redmine-organization-tree
+  tag: local
+  pullPolicy: IfNotPresent
+
+# Redmine pod sayısı. Ekler (dosyalar) tek diskte (ReadWriteOnce) durduğu için 1;
+# çoklu pod için paylaşımlı disk (ReadWriteMany) gerekir.
+replicas: 1
+
+ingress:
+  host: redmine.k8s.orb.local
+  className: nginx
+
+# Yüklenen dosyalar (görev ekleri) için kalıcı disk
+filesStorage: 1Gi
+
+# PostgreSQL: CloudNativePG operatörüyle (cluster'da kurulu olmalı)
+postgres:
+  instances: 1
+  storage: 2Gi
+
+# Kurumun dizini (AD/LDAP). Gerçek AD için host, port ve loginAttribute (sAMAccountName) değişir.
+ldap:
+  host: ""          # boşsa demo dizini kullanılır
+  port: 389
+  baseDn: ou=people,dc=kurum,dc=gov,dc=tr
+  bindDn: cn=readonly,dc=kurum,dc=gov,dc=tr
+  loginAttribute: uid
+
+# Demo dizini: kurumun AD'si yerine OpenLDAP + sahte kurum. Gerçek kurumda kapatılır.
+# Sahte kurum dosyası kurulumda verilir: --set-file demoLdap.ldif=ldap/seed.ldif
+demoLdap:
+  enabled: true
+  image: osixia/openldap:1.5.0
+  organisation: Kurum
+  domain: kurum.gov.tr
+  ldif: ""

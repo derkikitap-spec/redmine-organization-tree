@@ -1,0 +1,73 @@
+# Redmine + eklenti (imaja gömülü). Migration'lar burada değil, setup Job'unda çalışır.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "rot.name" . }}
+  labels: {{- include "rot.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.replicas }}
+  strategy:
+    type: Recreate   # ekler diski tek pod'a bağlanabiliyor (ReadWriteOnce)
+  selector:
+    matchLabels: { app.kubernetes.io/instance: {{ .Release.Name }}, app.kubernetes.io/component: redmine }
+  template:
+    metadata:
+      labels:
+        {{- include "rot.labels" . | nindent 8 }}
+        app.kubernetes.io/component: redmine
+    spec:
+      containers:
+        - name: redmine
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          env:
+            {{- include "rot.redmineEnv" . | nindent 12 }}
+            - name: REDMINE_NO_DB_MIGRATE
+              value: "1"
+          ports:
+            - name: http
+              containerPort: 3000
+          # Redmine açılışta birkaç dakika hazırlık yapıyor; o süre boyunca diğer kontroller beklesin.
+          startupProbe:
+            httpGet: { path: /login, port: http }
+            periodSeconds: 10
+            failureThreshold: 60
+          readinessProbe:
+            httpGet: { path: /login, port: http }
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: { path: /login, port: http }
+            periodSeconds: 20
+          resources:
+            requests: { cpu: 100m, memory: 300Mi }
+            limits: { memory: 1Gi }
+          volumeMounts:
+            - name: files
+              mountPath: /usr/src/redmine/files
+      volumes:
+        - name: files
+          persistentVolumeClaim:
+            claimName: {{ include "rot.name" . }}-files
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ include "rot.name" . }}-files
+  labels: {{- include "rot.labels" . | nindent 4 }}
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: {{ .Values.filesStorage }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "rot.name" . }}
+  labels: {{- include "rot.labels" . | nindent 4 }}
+spec:
+  selector: { app.kubernetes.io/instance: {{ .Release.Name }}, app.kubernetes.io/component: redmine }
+  ports:
+    - name: http
+      port: 80
+      targetPort: http

@@ -1,0 +1,6 @@
+apiVersion: v2
+name: redmine-organization-tree
+description: Redmine + Organization Tree eklentisi (kurum dizininden organizasyon şeması ve hiyerarşik görev görünürlüğü)
+type: application
+version: 0.1.0
+appVersion: "0.1.0"
