@@ -12,7 +12,10 @@ Kurumun AD/LDAP dizinindeki amir-ast ilişkilerini okuyup Redmine ana sayfasınd
 plugins/redmine_organization_tree/  # eklentinin kendisi (Ruby)
 docker/redmine-dev/         # lokal geliştirme/test imajı (dev + test gem'leri)
 Dockerfile                  # canlı imaj: Redmine 6.1 + eklenti gömülü
-docker-compose.yml          # lokal ortam: Postgres + Redmine
+docker-compose.yml          # lokal geliştirme ortamı: Postgres + Redmine + OpenLDAP
+deploy/helm/                # Kubernetes kurulumu (Helm chart)
+ldap/seed.ldif              # seed: sahte kurumun kişileri ve amirleri (30 kişi, 4 seviye)
+db/seed-projects-and-tasks.sql  # seed: demo projeleri ve görevleri (sadece demo)
 bin/test                    # testler ve lint (Docker içinde)
 .github/workflows/ci.yml    # CI: lint + test + imaj build
 brain/                      # iş kuralları ve teknik kararlar
@@ -72,8 +75,30 @@ bin/test        # eklenti testleri (ayrı test veritabanında)
 bin/test lint   # rubocop, Redmine'ın kod stili kurallarıyla
 ```
 
-## Canlı imaj
+## Kubernetes (lokalde OrbStack)
+
+Chart (`deploy/helm/redmine-organization-tree/templates/`):
+
+| Dosya | Ne |
+|---|---|
+| `redmine-deployment.yaml` | Redmine + eklenti (imaja gömülü); açılışta migration'ları kendisi çalıştırır |
+| `redmine-service.yaml`, `redmine-ingress.yaml` | Cluster içi adres ve dışarıdan erişim (nginx) |
+| `redmine-attachments-disk.yaml` | Görev ekleri için kalıcı disk |
+| `postgres-cluster.yaml` | PostgreSQL (CloudNativePG); DB şifresini operatör üretir |
+| `sync-ldap-users-cronjob.yaml` | Saatte bir LDAP'tan senkron |
+| `demo-ldap-server.yaml` | Demo dizini: OpenLDAP + `ldap/seed.ldif` (kurumda kapatılır, AD kullanılır) |
+
+Loglar container çıktısındadır (Loki toplar, Grafana'dan izlenir). Gerekenler: cluster'da ingress-nginx ve CloudNativePG operatörü.
 
 ```bash
-docker build -t redmine-organization-tree .
+docker build -t redmine-organization-tree:local .   # canlı imaj (OrbStack K8s lokal imajı doğrudan kullanır)
+bin/k8s-create-secrets                               # Secret'ı .env'den oluşturur (repoya şifre girmez)
+helm upgrade --install redmine deploy/helm/redmine-organization-tree \
+  --kube-context=orbstack -n redmine --set-file demoLdap.seedLdif=ldap/seed.ldif
+kubectl --context=orbstack -n redmine create job --from=cronjob/redmine-sync-ldap-users redmine-sync-ldap-users-now   # ilk senkron, saat başını beklemeden
+bin/k8s-load-demo-data                               # demo projeleri ve görevleri (bir kez)
 ```
+
+Adres: http://redmine.k8s.orb.local
+
+Kurumun ortamında: `demoLdap.enabled=false`, `ldap.host` kurumun AD'si, `ldap.loginAttribute=sAMAccountName`, `ingress.host` kurumun adresi.
