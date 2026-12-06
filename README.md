@@ -1,10 +1,11 @@
 # Redmine Organization Tree
 
-Redmine için kurumsal organizasyon ağacı eklentisi.
+Redmine için kurumsal organizasyon ağacı eklentisi ve onu çalıştıran uçtan uca altyapı (Kubernetes, CI/CD, izleme, yedekleme).
 
-Kurumun AD/LDAP dizinindeki amir-ast ilişkilerini okuyup Redmine ana sayfasında ağaç olarak gösterir. Ağaçta bir kişiye tıklanınca o kişinin işleri görünür. Görünürlük hiyerarşiye dayanır: amir alt ağacını görür, çalışan üstünü göremez.
-
-> Durum: geliştirme aşamasında.
+- **Ana sayfada organizasyon şeması:** kurumun AD/LDAP dizinindeki amir-ast ilişkilerinden, kademe kademe açılan bir ağaç.
+- **Kişiye tıklayınca:** unvanı, birimi, e-postası, amiri ve açık görevleri.
+- **Hiyerarşiye dayalı yetki:** herkes kendisinin ve altındakilerin görevlerini görür. Üstünün ve aynı seviyedekilerin görevlerini göremez; istenirse 404 döner. Şemada sadece bir üstteki amirin adı ve unvanı görünür.
+- **Dizin hesabıyla giriş:** şifre Redmine'da saklanmaz, her girişte dizine sorulur. Kişiler ve amirler saatte bir dizinden senkronlanır.
 
 ## Mimari
 
@@ -58,76 +59,69 @@ flowchart LR
 ## Klasör yapısı
 
 ```
-plugins/redmine_organization_tree/  # eklentinin kendisi (Ruby)
+plugins/redmine_organization_tree/  # eklentinin kendisi (Ruby): şema, görev paneli, yetki, senkron
 plugins/redmine_logging/            # ortak log eklentisi: tek satırla, aynı biçimde log (başka eklentiler de kullanabilir)
-docker/redmine-dev/         # lokal geliştirme/test imajı (dev + test gem'leri)
-Dockerfile                  # canlı imaj: Redmine 6.1 + eklenti gömülü
-docker-compose.yml          # lokal geliştirme ortamı: Postgres + Redmine + OpenLDAP
-kubernetes/                 # uygulamayı Kubernetes'te çalıştıran her şey (Helm chart)
-deploy/argocd/              # otomatik deploy: Argo CD kurulum ayarları + GitHub'ı izleme dosyası
-seed/                       # demo verisi (sadece lokal/demo)
-  ldap-people-and-managers.ldif    # sahte kurumun kişileri ve amirleri (30 kişi, 4 seviye), LDAP'a
-  redmine-projects-and-tasks.sql   # demo projeleri ve görevleri, Postgres'e
-bin/test                    # testler ve lint (Docker içinde)
-.github/workflows/ci-lint-test-and-publish-image.yml  # CI (sadece main): lint + test + imajı ghcr.io'ya gönder
-brain/                      # iş kuralları ve teknik kararlar
+docker-compose.yml                  # lokal geliştirme ortamı: Redmine + Postgres + OpenLDAP
+docker/redmine-dev/                 # lokal geliştirme/test imajı (test gem'leriyle)
+Dockerfile                          # canlı imaj: Redmine 6.1 + eklentiler gömülü
+kubernetes/                         # cluster'da NE çalışıyor (Helm chart)
+deploy/argocd/                      # kod cluster'a NASIL gidiyor (Argo CD)
+monitoring/                         # cluster NASIL izleniyor (Loki, Alloy, Prometheus, Grafana + dashboard'lar)
+.github/workflows/                  # CI: lint + test + imajı ghcr.io'ya gönder + values.yaml'ı güncelle (sadece main)
+seed/                               # demo verisi: sahte kurum (LDAP) ve demo projeleri/görevleri (Postgres)
+bin/                                # tek komutluk işler: test, senkron, kurulumlar, yedek denemesi
+brain/                              # iş kuralları ve teknik kararlar (alternatifler ve gerekçeleriyle)
 ```
 
-## Çalıştırma
+## Lokal geliştirme
 
-Gereksinim: Docker (ör. OrbStack). Ruby kurmaya gerek yok.
+Gereksinim: Docker (ör. OrbStack). Ruby kurmaya gerek yok; her şey container'da çalışır.
 
 ```bash
-cp .env.example .env   # değerleri doldur
-docker compose up -d --build
+cp .env.example .env                       # 1. şifreleri doldur (repoya girmez)
+docker compose up -d --build               # 2. Redmine + Postgres + OpenLDAP
+bin/load-ldap-seed                         # 3. sahte kurumu LDAP'a yükle (30 kişi, 4 seviye)
+bin/setup-redmine-ldap-connection          # 4. Redmine'a LDAP bağlantısını tanımla
+bin/sync-ldap-users                        # 5. kişileri ve amirleri Redmine'a senkronla
+docker compose exec redmine bundle exec rake redmine:load_default_data REDMINE_LANG=tr   # 6. Redmine'ın hazır verisi
+docker compose exec -T db psql -U redmine -d redmine < seed/redmine-projects-and-tasks.sql   # 7. demo projeleri ve görevleri
 ```
 
-- Redmine: http://localhost:3000 (ilk giriş `admin` / `admin`, Redmine şifre değiştirmeyi ister)
-- PostgreSQL (DBeaver vb.): `127.0.0.1:5433`, veritabanı ve kullanıcı `redmine`, şifre `.env`'de
-- OpenLDAP: `ldap://127.0.0.1:3389`, base DN `dc=kurum,dc=gov,dc=tr`. Anonim okuma kapalı.
-  - Salt okunur hesap: `cn=readonly,dc=kurum,dc=gov,dc=tr` (şifre `.env`'de `LDAP_READONLY_PASSWORD`)
-  - Yönetici: `cn=admin,dc=kurum,dc=gov,dc=tr` (şifre `.env`'de `LDAP_ADMIN_PASSWORD`)
-  - Deneme: `ldapsearch -x -H ldap://127.0.0.1:3389 -b dc=kurum,dc=gov,dc=tr -D cn=readonly,dc=kurum,dc=gov,dc=tr -W`
+Ardından http://localhost:3000 → dizindeki herhangi bir kullanıcıyla giriş: `tolga.sen`, `ayse.yilmaz`, `ali.kurt`... Şifre (sadece demo): `Parola123!`. Kod değişiklikleri sayfayı yenileyince görünür.
 
-### Sahte kurum
+| Ne | Nerede |
+|---|---|
+| Redmine | http://localhost:3000 (yerel yönetici: `admin` / `admin`, ilk girişte şifre değiştirmeyi ister) |
+| PostgreSQL (DBeaver vb.) | `127.0.0.1:5433`, veritabanı ve kullanıcı `redmine`, şifre `.env`'de |
+| OpenLDAP | `ldap://127.0.0.1:3389`, base DN `dc=kurum,dc=gov,dc=tr`, salt okunur hesap `cn=readonly,...` (şifre `.env`'de) |
+| Loglar | `docker compose logs -f redmine \| grep redmine_organization_tree` |
 
-```bash
-bin/load-ldap-seed   # sahte kurumu (seed/ldap-people-and-managers.ldif) dizine yükler (tekrar çalıştırmak güvenli)
-```
-
-30 kişi, 4 seviye: Genel Müdür → 3 Daire Başkanı → 6 Şube Müdürü → 20 çalışan. Hiyerarşi `manager` niteliğinde.
-Kullanıcı adları `seed/ldap-people-and-managers.ldif` içinde (ör. `mehmet.demir`, `tolga.sen`, `ayse.yilmaz`, `ali.kurt`).
-Tüm kullanıcıların şifresi (sadece lokal geliştirme): `Parola123!`
-
-### Redmine'a LDAP ile giriş
-
-```bash
-bin/setup-redmine-ldap-connection   # Redmine'a "Kurum dizini" LDAP tanımını yapar (tekrar çalıştırmak güvenli)
-bin/sync-ldap-users                 # dizindeki kişileri ve amirlerini Redmine'a senkronlar (tekrar çalıştırmak güvenli)
-```
-
-Ardından http://localhost:3000/login adresinde dizindeki herhangi bir kullanıcıyla giriş yapılabilir (ör. `ayse.yilmaz` / `Parola123!`). Redmine kullanıcıyı ilk girişte otomatik oluşturur; şifre Redmine'da saklanmaz, her girişte dizine sorulur.
-
-### Demo verisi (sadece lokal)
-
-Redmine boş gelir. Demo için 3 proje ve 40 görev `seed/redmine-projects-and-tasks.sql` dosyasındadır; `bin/sync-ldap-users`'ten sonra, boş bir Redmine'a bir kez yüklenir:
-
-```bash
-docker compose exec redmine bundle exec rake redmine:load_default_data REDMINE_LANG=tr   # Redmine'ın hazır verisi: iş tipleri, durumlar, roller
-docker compose exec -T db psql -U redmine -d redmine < seed/redmine-projects-and-tasks.sql
-```
-- Eklenti klasörü container'a bağlı; kod değişiklikleri development modunda yeniden yüklenir.
-
-Durdurmak: `docker compose down` (veriler volume'larda kalır). Sıfırlamak: `docker compose down -v`.
+Durdurmak: `docker compose down` (veriler kalır). Sıfırlamak: `docker compose down -v`.
 
 ## Test
 
 ```bash
-bin/test        # eklenti testleri (ayrı test veritabanında)
+bin/test        # iki eklentinin testleri, ayrı bir test veritabanında
 bin/test lint   # rubocop, Redmine'ın kod stili kurallarıyla
 ```
 
-## Kubernetes (lokalde OrbStack)
+## Kubernetes'e kurulum (lokalde OrbStack)
+
+Ön koşul: cluster'da **ingress-nginx** ve **CloudNativePG** operatörü kurulu olmalı.
+
+```bash
+bin/k8s-create-secrets          # 1. uygulamanın şifreleri, .env'den (repoya şifre girmez)
+bin/k8s-install-argocd          # 2. Argo CD'yi kurar; Argo CD uygulamayı GitHub'dan alıp kurar
+kubectl --context=orbstack -n redmine create job --from=cronjob/redmine-sync-ldap-users redmine-sync-ldap-users-now   # 3. ilk senkron
+bin/k8s-load-demo-projects-and-tasks   # 4. demo projeleri ve görevleri (bir kez)
+bin/k8s-install-monitoring      # 5. izleme: Loki, Alloy, Prometheus, Grafana + dashboard'lar
+```
+
+| Ne | Adres |
+|---|---|
+| Redmine | http://redmine.k8s.orb.local |
+| Argo CD (hangi sürüm kurulu, son deploy) | http://argocd.k8s.orb.local (kullanıcı `admin`, şifreyi script yazdırır) |
+| Grafana (loglar ve sağlık) | http://grafana.k8s.orb.local (kullanıcı `admin`, şifreyi almanın komutunu script yazdırır) |
 
 `kubernetes/` klasörü (Helm chart). Kaynaklar türlerine göre klasörlerde; dosya adı neye ait olduğunu söyler:
 
@@ -158,65 +152,50 @@ kubernetes/
         └── postgres-cluster.yaml               # PostgreSQL (CloudNativePG); DB şifresini operatör üretir
 ```
 
-Loglar container çıktısındadır (Loki toplar, Grafana'dan izlenir). Gerekenler: cluster'da ingress-nginx ve CloudNativePG operatörü.
+Kurumun ortamında sadece `values.yaml` değişir: `demoLdapServer.enabled: false`, `companyLdapServer.address` kurumun AD'si, `companyLdapServer.usernameAttribute: sAMAccountName`, `redmine.publicAddress` kurumun adresi.
 
-```bash
-bin/k8s-create-secrets                               # Secret'ı .env'den oluşturur (repoya şifre girmez)
-helm upgrade --install redmine kubernetes \
-  --kube-context=orbstack -n redmine --set-file demoLdapServer.seedFile=seed/ldap-people-and-managers.ldif
-kubectl --context=orbstack -n redmine create job --from=cronjob/redmine-sync-ldap-users redmine-sync-ldap-users-now   # ilk senkron, saat başını beklemeden
-bin/k8s-load-demo-projects-and-tasks                 # demo projeleri ve görevleri (bir kez)
-```
+### Yedekleme
 
-Adres: http://redmine.k8s.orb.local
-
-İmajı CI oluşturur ve `ghcr.io/derkikitap-spec/redmine-organization-tree`'ye gönderir; `kubernetes/values.yaml`'daki `redmine.image.tag`'i de CI her `main` push'unda yeni imajın commit koduna çevirir.
-
-Yedeğin geri yüklenebildiğini denemek (canlı veritabanına dokunmaz; geçici bir veritabanına geri yükleyip kayıt sayılarını karşılaştırır):
+Her gece 03:00'te veritabanı (`pg_dump`) ve görev ekleri (`tar.gz`) yedek diskine alınır; 7 günden eskiler silinir. Yedeğin gerçekten geri yüklenebildiğini denemek için (canlı veritabanına dokunmaz; geçici bir veritabanına geri yükleyip kayıt sayılarını karşılaştırır):
 
 ```bash
 bin/k8s-test-backup-restore
 ```
 
-Kurumun ortamında (`values.yaml`): `demoLdapServer.enabled: false`, `companyLdapServer.address` kurumun AD'si, `companyLdapServer.usernameAttribute: sAMAccountName`, `redmine.publicAddress` kurumun adresi.
+## Otomatik deploy: CI + Argo CD
 
-## Otomatik deploy (Argo CD)
-
-Argo CD cluster'ın içinde çalışır ve GitHub'daki `kubernetes/` klasörünü izler. CI her `main` push'unda yeni imajın sürümünü `kubernetes/values.yaml`'a yazar; Argo CD bu değişikliği birkaç dakika içinde görüp kurar. Yani **deploy = `main`'e push**; elle `helm upgrade` yazılmaz.
+**Deploy = `main`'e push.** Kimse elle `helm upgrade` yazmaz.
 
 ```
-push → CI: lint + test → imajı ghcr.io'ya gönder → values.yaml'a yeni sürümü yaz
-                                                          ↓
-                                Argo CD (cluster'da) değişikliği görür → kurar
+push → CI (GitHub Actions): lint → test → imajı ghcr.io'ya gönder → values.yaml'a yeni imaj sürümünü yaz
+                                                                              ↓
+                                          Argo CD (cluster'ın içinde) değişikliği görür → kurar
 ```
 
+- CI: `.github/workflows/ci-lint-test-and-publish-image.yml`. Sadece `main`'e push'ta çalışır.
+- Argo CD: `deploy/argocd/watch-github-and-deploy-redmine.yaml` → "bu reponun `kubernetes/` klasörünü izle, `redmine` namespace'ine kur". Cluster'da elle yapılan değişiklikleri GitHub'daki haline geri getirir.
+- CI'ın attığı `deploy: redmine image ...` commit'i yüzünden, bir sonraki push'tan önce `git pull --rebase` gerekir.
+
+## İzleme
+
 ```
-deploy/                                       # kod cluster'a NASIL gidiyor (kubernetes/ ise cluster'da NE çalışıyor)
-└── argocd/
-    ├── install-argocd-settings.yaml          # Argo CD'nin kendi kurulum ayarları (web ekranı adresi vb.)
-    └── watch-github-and-deploy-redmine.yaml  # Argo CD'ye: "bu reponun kubernetes/ klasörünü izle, redmine namespace'ine kur"
+loglar:  pod'ların console çıktısı → Alloy (toplar) → Loki (saklar) ─┐
+                                                                     ├→ Grafana (gösterir)
+sağlık:  Kubernetes → Prometheus (pod durumu, CPU/RAM, CronJob'lar) ─┘
 ```
 
-```bash
-bin/k8s-create-secrets      # uygulamanın şifreleri (bir kez)
-bin/k8s-install-argocd      # Argo CD'yi kurar, izleme dosyasını uygular, web ekranı şifresini yazdırır
-```
+Grafana'da iki hazır dashboard var; ikisi de kodda (`monitoring/dashboards/`) duruyor ve Grafana açılınca kendisi yükleniyor:
 
-Web ekranı: http://argocd.k8s.orb.local (kullanıcı `admin`). Hangi sürümün kurulu olduğu, son deploy zamanı ve bozuk bir şey olup olmadığı burada görünür.
-
-## Loglar
+| Dashboard | İçinde |
+|---|---|
+| **Redmine – loglar** (açılış sayfası) | Yanlış şifre denemeleri, reddedilen görev istekleri, hatalar, senkron sonuçları, kim kimin görevlerine baktı |
+| **Redmine – sağlık** | Redmine ve Postgres ayakta mı, son başarılı senkron ve yedekler ne zaman, yeniden başlamalar, RAM ve CPU |
 
 Eklentiler ortak `redmine_logging` eklentisiyle tek satırla log yazar (.NET'teki `ILogger` gibi):
 
 ```ruby
 OrganizationTree::LOGGER.warn('task_view_denied', viewer: 'ali.kurt', person: 'mehmet.demir')
-```
-
-Hepsi aynı biçimde tek satır üretir:
-
-```
-[redmine_organization_tree] level=warn event=task_view_denied viewer=ali.kurt person=mehmet.demir
-[redmine_organization_tree] level=info event=ldap_sync_finished read=30 created=0 updated=0 locked=0 warnings=0
+# → [redmine_organization_tree] level=warn event=task_view_denied viewer=ali.kurt person=mehmet.demir
 ```
 
 | Olay | Seviye | Ne zaman |
@@ -228,5 +207,6 @@ Hepsi aynı biçimde tek satır üretir:
 | `ldap_unreachable` | error | LDAP'a ulaşılamadı |
 | `ldap_sync_failed` | error | Senkron başka bir hatayla durdu |
 
-Lokalde görmek için: `docker compose logs -f redmine | grep redmine_organization_tree`
+## Kararlar
 
+Önemli teknik kararlar, alternatifleri ve gerekçeleri: [brain/technical-decisions.md](brain/technical-decisions.md). İş kuralları ve varsayımlar: [brain/business-rules.md](brain/business-rules.md).
