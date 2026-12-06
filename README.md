@@ -1,10 +1,59 @@
-# Redmine Org Chart
+# Redmine Organization Tree
 
 Redmine için kurumsal organizasyon ağacı eklentisi.
 
 Kurumun AD/LDAP dizinindeki amir-ast ilişkilerini okuyup Redmine ana sayfasında ağaç olarak gösterir. Ağaçta bir kişiye tıklanınca o kişinin işleri görünür. Görünürlük hiyerarşiye dayanır: amir alt ağacını görür, çalışan üstünü göremez.
 
 > Durum: geliştirme aşamasında.
+
+## Mimari
+
+**1. Çalışırken:** kullanıcı Redmine'ı açar; giriş ve hiyerarşi kurumun dizininden gelir.
+
+```mermaid
+flowchart LR
+  user([Kullanıcı]) --> nginx[nginx ingress] --> redmine[Redmine<br/>+ eklentiler]
+  redmine --> pg[(PostgreSQL)]
+  redmine --> files[(Görev ekleri<br/>diski)]
+  redmine -- giriş --> ad[(Kurumun AD / LDAP)]
+  sync[[Saatlik<br/>LDAP senkronu]] -- kişiler ve amirler --> ad
+  sync --> pg
+  backup[[Gece yedekleri]] --> pg
+  backup --> files
+  backup --> backups[(Yedek diski)]
+```
+
+**2. Kod canlıya nasıl gider:** `main`'e push edilen kod, kimse elle komut yazmadan Kubernetes'e kurulur.
+
+```mermaid
+flowchart LR
+  dev([Geliştirici]) -- push --> repo[(GitHub repo)]
+  repo --> ci[CI: GitHub Actions<br/>lint → test → imaj]
+  ci --> ghcr[(ghcr.io<br/>imaj)]
+  ci -- yeni sürümü<br/>values.yaml'a yazar --> repo
+  argo[Argo CD<br/>cluster'ın içinde] -- izler --> repo
+  argo -- kurar --> k8s[Kubernetes'teki<br/>Redmine]
+  ghcr -. imaj çekilir .-> k8s
+```
+
+**3. İzleme:** loglar ve sağlık sayıları aynı ekranda.
+
+```mermaid
+flowchart LR
+  redmine[Redmine ve<br/>diğer pod'lar] -. console logları .-> alloy[Alloy<br/>toplayıcı] --> loki[(Loki<br/>log deposu)] --> grafana[Grafana<br/>ekran]
+  k8s[Kubernetes] -. pod durumu, CPU/RAM,<br/>CronJob sonuçları .-> prom[(Prometheus<br/>sağlık sayıları)] --> grafana
+```
+
+| Bileşen | Görevi |
+|---|---|
+| Redmine + eklentiler | `redmine_organization_tree` (şema, görev paneli, yetki) ve ortak `redmine_logging` |
+| PostgreSQL | Redmine'ın verisi + eklentinin `employees` tablosu (kim kimin amiri) |
+| AD / LDAP | Giriş (şifre her girişte sorulur) ve hiyerarşinin kaynağı |
+| Saatlik LDAP senkronu | Dizindeki kişileri ve amirleri Redmine'a kopyalar |
+| Gece yedekleri | Veritabanı (`pg_dump`) ve görev ekleri, 7 gün saklanır |
+| CI + Argo CD | `main`'e push → test → imaj → otomatik deploy |
+| Alloy + Loki + Grafana | Loglar: toplanır, saklanır, tarayıcıda gösterilir |
+| Prometheus + Grafana | Sağlık: Redmine ayakta mı, senkron ve yedek başarılı mı, CPU/RAM |
 
 ## Klasör yapısı
 
