@@ -1,0 +1,47 @@
+# Her gece veritabanı yedeği (pg_dump), yedek diskinin database/ klasörüne.
+# backups.keepDays günden eski veritabanı yedekleri silinir. Geri yükleme denemesi: bin/k8s-test-backup-restore
+# Beklemeden yedek almak için:
+#   kubectl -n redmine create job --from=cronjob/redmine-backup-database redmine-backup-database-now
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: {{ include "resource-name.redmine" . }}-backup-database
+  labels: {{- include "labels.common-to-all-resources" . | nindent 4 }}
+spec:
+  schedule: {{ .Values.schedules.backupDatabase | quote }}
+  concurrencyPolicy: Forbid      # önceki yedek bitmeden yenisi başlamaz
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2            # hata verirse 2 kez daha denenir
+      template:
+        metadata:
+          labels: {{- include "labels.common-to-all-resources" . | nindent 12 }}
+        spec:
+          restartPolicy: Never
+          securityContext:
+            fsGroup: 26   # postgres imajının kullanıcısı; yedek diskine yazabilsin
+          containers:
+            - name: backup-database
+              image: ghcr.io/cloudnative-pg/postgresql:18   # pg_dump sürümü veritabanıyla aynı
+              env:
+                - name: DATABASE_CONNECTION_ADDRESS
+                  valueFrom: { secretKeyRef: { name: {{ include "resource-name.postgres-cluster" . }}-app, key: uri } }
+                - name: KEEP_DAYS
+                  value: {{ .Values.backups.keepDays | quote }}
+              command: [bash, -c]
+              args:
+                - |
+                  set -euo pipefail
+                  mkdir -p /backups/database
+                  backup_time=$(date +%Y-%m-%d_%H-%M)
+                  pg_dump --format=custom --file="/backups/database/database_${backup_time}.dump" "$DATABASE_CONNECTION_ADDRESS"
+                  find /backups/database -type f -mtime +"$KEEP_DAYS" -delete
+                  echo "Veritabanı yedeği alındı: ${backup_time}"
+                  ls -lh /backups/database
+              volumeMounts:
+                - { name: backups-disk, mountPath: /backups }
+          volumes:
+            - name: backups-disk
+              persistentVolumeClaim: { claimName: {{ include "resource-name.redmine" . }}-backups }

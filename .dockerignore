@@ -5,7 +5,6 @@ docker
 plugins/redmine_organization_tree/test
 *.md
 bin
-db
 kubernetes
-ldap
+seed
 .github

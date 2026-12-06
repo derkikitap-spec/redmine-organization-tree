@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Kubernetes'teki Redmine'a demo projelerini ve görevlerini yükler:
-# Redmine'ın hazır Türkçe verisi (iş tipleri, durumlar, roller) + db/seed-projects-and-tasks.sql.
+# Redmine'ın hazır Türkçe verisi (iş tipleri, durumlar, roller) + seed/redmine-projects-and-tasks.sql.
 # Sadece demo içindir; boş bir kuruluma bir kez çalıştırılır.
 # Kullanım: bin/k8s-load-demo-projects-and-tasks [namespace]   (varsayılan: redmine)
 set -euo pipefail
@@ -12,5 +12,5 @@ kubectl_in_namespace() { kubectl --context="${KUBE_CONTEXT:-orbstack}" -n "$NAME
 # kubectl exec imajın açılış script'ini çalıştırmaz; Rails'in beklediği anahtar adı elle verilir.
 kubectl_in_namespace exec deploy/redmine -- bash -c 'SECRET_KEY_BASE="$REDMINE_SECRET_KEY_BASE" bundle exec rake redmine:load_default_data REDMINE_LANG=tr' 2>&1 \
   | grep -v -e 'warning: ostruct' -e 'add ostruct to your Gemfile'
-kubectl_in_namespace exec -i redmine-postgres-1 -c postgres -- psql -q -v ON_ERROR_STOP=1 -U postgres -d redmine < db/seed-projects-and-tasks.sql
+kubectl_in_namespace exec -i redmine-postgres-1 -c postgres -- psql -q -v ON_ERROR_STOP=1 -U postgres -d redmine < seed/redmine-projects-and-tasks.sql
 echo "Demo projeleri ve görevleri yüklendi."

@@ -1,10 +1,10 @@
 {{- if .Values.demoLdapServer.enabled }}
-# Demo LDAP sunucusuna açılışta yüklenen sahte kurum (ldap/seed.ldif'in içeriği).
+# Demo LDAP sunucusuna açılışta yüklenen sahte kurum (seed/ldap-people-and-managers.ldif'in içeriği).
 apiVersion: v1
 kind: ConfigMap
 metadata:
   name: {{ include "resource-name.demo-ldap-server" . }}-seed-file
   labels: {{- include "labels.common-to-all-resources" . | nindent 4 }}
 data:
-  seed.ldif: {{ required "Sahte kurum dosyası gerekli: --set-file demoLdapServer.seedFile=ldap/seed.ldif" .Values.demoLdapServer.seedFile | quote }}
+  seed.ldif: {{ required "Sahte kurum dosyası gerekli: --set-file demoLdapServer.seedFile=seed/ldap-people-and-managers.ldif" .Values.demoLdapServer.seedFile | quote }}
 {{- end }}

@@ -1,0 +1,47 @@
+# Her gece görev ekleri (yüklenen dosyalar) yedeği (tar.gz), yedek diskinin attachments/ klasörüne.
+# Veritabanı yedeğiyle aynı saatte çalışır; geri yüklerken ikisi birlikte kullanılır.
+# backups.keepDays günden eski ek yedekleri silinir.
+# Beklemeden yedek almak için:
+#   kubectl -n redmine create job --from=cronjob/redmine-backup-attachments redmine-backup-attachments-now
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: {{ include "resource-name.redmine" . }}-backup-attachments
+  labels: {{- include "labels.common-to-all-resources" . | nindent 4 }}
+spec:
+  schedule: {{ .Values.schedules.backupAttachments | quote }}
+  concurrencyPolicy: Forbid      # önceki yedek bitmeden yenisi başlamaz
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2            # hata verirse 2 kez daha denenir
+      template:
+        metadata:
+          labels: {{- include "labels.common-to-all-resources" . | nindent 12 }}
+        spec:
+          restartPolicy: Never
+          containers:
+            - name: backup-attachments
+              image: busybox:1.37
+              env:
+                - name: KEEP_DAYS
+                  value: {{ .Values.backups.keepDays | quote }}
+              command: [sh, -c]
+              args:
+                - |
+                  set -eu
+                  mkdir -p /backups/attachments
+                  backup_time=$(date +%Y-%m-%d_%H-%M)
+                  tar -czf "/backups/attachments/attachments_${backup_time}.tar.gz" -C /attachments .
+                  find /backups/attachments -type f -mtime +"$KEEP_DAYS" -delete
+                  echo "Görev ekleri yedeği alındı: ${backup_time}"
+                  ls -lh /backups/attachments
+              volumeMounts:
+                - { name: backups-disk, mountPath: /backups }
+                - { name: redmine-attachments-disk, mountPath: /attachments, readOnly: true }
+          volumes:
+            - name: backups-disk
+              persistentVolumeClaim: { claimName: {{ include "resource-name.redmine" . }}-backups }
+            - name: redmine-attachments-disk
+              persistentVolumeClaim: { claimName: {{ include "resource-name.redmine" . }}-attachments }

@@ -1,0 +1,14 @@
+# Yedeklerin durduğu kalıcı disk: içinde database/ ve attachments/ klasörleri.
+# Kurumda bu disk yerine cluster dışı bir hedef (NFS / object storage) kullanılmalı: cluster tamamen kaybolursa yedek de kaybolmasın.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ include "resource-name.redmine" . }}-backups
+  labels: {{- include "labels.common-to-all-resources" . | nindent 4 }}
+  annotations:
+    helm.sh/resource-policy: keep   # chart kaldırılsa bile yedekler silinmez
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: {{ .Values.backups.diskSize }}

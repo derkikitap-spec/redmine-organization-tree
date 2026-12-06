@@ -14,8 +14,9 @@ docker/redmine-dev/         # lokal geliştirme/test imajı (dev + test gem'leri
 Dockerfile                  # canlı imaj: Redmine 6.1 + eklenti gömülü
 docker-compose.yml          # lokal geliştirme ortamı: Postgres + Redmine + OpenLDAP
 kubernetes/                 # uygulamayı Kubernetes'te çalıştıran her şey (Helm chart)
-ldap/seed.ldif              # seed: sahte kurumun kişileri ve amirleri (30 kişi, 4 seviye)
-db/seed-projects-and-tasks.sql  # seed: demo projeleri ve görevleri (sadece demo)
+seed/                       # demo verisi (sadece lokal/demo)
+  ldap-people-and-managers.ldif    # sahte kurumun kişileri ve amirleri (30 kişi, 4 seviye), LDAP'a
+  redmine-projects-and-tasks.sql   # demo projeleri ve görevleri, Postgres'e
 bin/test                    # testler ve lint (Docker içinde)
 .github/workflows/ci.yml    # CI: lint + test + imaj build
 brain/                      # iş kuralları ve teknik kararlar
@@ -40,11 +41,11 @@ docker compose up -d --build
 ### Sahte kurum
 
 ```bash
-bin/load-ldap-seed   # sahte kurumu (ldap/seed.ldif) dizine yükler (tekrar çalıştırmak güvenli)
+bin/load-ldap-seed   # sahte kurumu (seed/ldap-people-and-managers.ldif) dizine yükler (tekrar çalıştırmak güvenli)
 ```
 
 30 kişi, 4 seviye: Genel Müdür → 3 Daire Başkanı → 6 Şube Müdürü → 20 çalışan. Hiyerarşi `manager` niteliğinde.
-Kullanıcı adları `ldap/seed.ldif` içinde (ör. `mehmet.demir`, `tolga.sen`, `ayse.yilmaz`, `ali.kurt`).
+Kullanıcı adları `seed/ldap-people-and-managers.ldif` içinde (ör. `mehmet.demir`, `tolga.sen`, `ayse.yilmaz`, `ali.kurt`).
 Tüm kullanıcıların şifresi (sadece lokal geliştirme): `Parola123!`
 
 ### Redmine'a LDAP ile giriş
@@ -58,11 +59,11 @@ Ardından http://localhost:3000/login adresinde dizindeki herhangi bir kullanıc
 
 ### Demo verisi (sadece lokal)
 
-Redmine boş gelir. Demo için 3 proje ve 40 görev `db/seed-projects-and-tasks.sql` dosyasındadır; `bin/sync-ldap-users`'ten sonra, boş bir Redmine'a bir kez yüklenir:
+Redmine boş gelir. Demo için 3 proje ve 40 görev `seed/redmine-projects-and-tasks.sql` dosyasındadır; `bin/sync-ldap-users`'ten sonra, boş bir Redmine'a bir kez yüklenir:
 
 ```bash
 docker compose exec redmine bundle exec rake redmine:load_default_data REDMINE_LANG=tr   # Redmine'ın hazır verisi: iş tipleri, durumlar, roller
-docker compose exec -T db psql -U redmine -d redmine < db/seed-projects-and-tasks.sql
+docker compose exec -T db psql -U redmine -d redmine < seed/redmine-projects-and-tasks.sql
 ```
 - Eklenti klasörü container'a bağlı; kod değişiklikleri development modunda yeniden yüklenir.
 
@@ -94,11 +95,14 @@ kubernetes/
     ├── ingresses/                              # dışarıdan erişim (nginx)
     │   └── redmine-ingress.yaml
     ├── config-files/
-    │   └── demo-ldap-seed-file.yaml            # demo LDAP'a açılışta yüklenen sahte kurum (ldap/seed.ldif)
+    │   └── demo-ldap-seed-file.yaml            # demo LDAP'a açılışta yüklenen sahte kurum (seed/ldap-people-and-managers.ldif)
     ├── persistent-disks/                       # pod silinse de kalan diskler
-    │   └── redmine-attachments-disk.yaml       # görev ekleri
+    │   ├── redmine-attachments-disk.yaml       # görev ekleri
+    │   └── backups-disk.yaml                   # yedekler (database/, attachments/)
     ├── cronjobs/                               # zamanlanmış işler
-    │   └── sync-ldap-users-every-hour.yaml     # saatte bir LDAP'tan senkron
+    │   ├── sync-ldap-users-every-hour.yaml     # saatte bir LDAP'tan senkron
+    │   ├── backup-database-every-night.yaml    # her gece veritabanı yedeği; 7 günden eskiler silinir
+    │   └── backup-attachments-every-night.yaml # her gece görev ekleri yedeği; 7 günden eskiler silinir
     └── database/
         └── postgres-cluster.yaml               # PostgreSQL (CloudNativePG); DB şifresini operatör üretir
 ```
@@ -109,11 +113,17 @@ Loglar container çıktısındadır (Loki toplar, Grafana'dan izlenir). Gerekenl
 docker build -t redmine-organization-tree:local .   # canlı imaj (OrbStack K8s lokal imajı doğrudan kullanır)
 bin/k8s-create-secrets                               # Secret'ı .env'den oluşturur (repoya şifre girmez)
 helm upgrade --install redmine kubernetes \
-  --kube-context=orbstack -n redmine --set-file demoLdapServer.seedFile=ldap/seed.ldif
+  --kube-context=orbstack -n redmine --set-file demoLdapServer.seedFile=seed/ldap-people-and-managers.ldif
 kubectl --context=orbstack -n redmine create job --from=cronjob/redmine-sync-ldap-users redmine-sync-ldap-users-now   # ilk senkron, saat başını beklemeden
 bin/k8s-load-demo-projects-and-tasks                 # demo projeleri ve görevleri (bir kez)
 ```
 
 Adres: http://redmine.k8s.orb.local
+
+Yedeğin geri yüklenebildiğini denemek (canlı veritabanına dokunmaz; geçici bir veritabanına geri yükleyip kayıt sayılarını karşılaştırır):
+
+```bash
+bin/k8s-test-backup-restore
+```
 
 Kurumun ortamında (`values.yaml`): `demoLdapServer.enabled: false`, `companyLdapServer.address` kurumun AD'si, `companyLdapServer.usernameAttribute: sAMAccountName`, `redmine.publicAddress` kurumun adresi.

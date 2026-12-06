@@ -23,7 +23,14 @@ postgres:
 
 # Zamanlanmış işlerin saatleri (cron biçimi: dakika saat gün ay haftanın-günü)
 schedules:
-  syncLdapUsers: "0 * * * *"   # her saat başı
+  syncLdapUsers: "0 * * * *"       # her saat başı
+  backupDatabase: "0 3 * * *"      # her gece 03:00
+  backupAttachments: "0 3 * * *"   # her gece 03:00
+
+# Yedekler: kaç gün saklanacağı ve yedek diskinin boyutu
+backups:
+  keepDays: 7
+  diskSize: 5Gi
 
 # Kurumun LDAP / Active Directory sunucusu.
 # Gerçek AD için: address = AD sunucusu, usernameAttribute = sAMAccountName
@@ -40,5 +47,5 @@ demoLdapServer:
   image: osixia/openldap:1.5.0
   organisationName: Kurum
   domain: kurum.gov.tr
-  # Sahte kurumun kişileri; kurulumda dosyadan verilir: --set-file demoLdapServer.seedFile=ldap/seed.ldif
+  # Sahte kurumun kişileri; kurulumda dosyadan verilir: --set-file demoLdapServer.seedFile=seed/ldap-people-and-managers.ldif
   seedFile: ""

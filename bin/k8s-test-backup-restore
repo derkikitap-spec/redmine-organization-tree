@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+# Yedeğin gerçekten geri yüklenebildiğini dener (canlı veritabanına dokunmadan):
+#   1. Şimdi bir veritabanı yedeği alır (veritabanı yedek CronJob'unu elle tetikler).
+#   2. En son veritabanı yedeğini aynı Postgres'te geçici bir veritabanına (restore_test) geri yükler.
+#   3. Canlı veritabanı ile geri yüklenen veritabanındaki kayıt sayılarını karşılaştırır.
+#   4. Geçici veritabanını ve yardımcı pod'u siler.
+# Kullanım: bin/k8s-test-backup-restore [namespace]   (varsayılan: redmine)
+set -euo pipefail
+
+NAMESPACE="${1:-redmine}"
+kubectl_in_namespace() { kubectl --context="${KUBE_CONTEXT:-orbstack}" -n "$NAMESPACE" "$@"; }
+postgres_pod=redmine-postgres-1
+backup_reader_pod=redmine-backup-reader
+
+echo "1. Yedek alınıyor..."
+backup_job="redmine-backup-database-test-$(date +%s)"
+kubectl_in_namespace create job --from=cronjob/redmine-backup-database "$backup_job" >/dev/null
+kubectl_in_namespace wait --for=condition=complete "job/$backup_job" --timeout=5m >/dev/null
+kubectl_in_namespace logs "job/$backup_job" | grep 'Veritabanı yedeği alındı'
+kubectl_in_namespace delete job "$backup_job" >/dev/null
+
+echo "2. En son yedek geçici veritabanına geri yükleniyor..."
+kubectl_in_namespace run "$backup_reader_pod" --image=busybox:1.37 --restart=Never --overrides='{
+  "spec": {
+    "containers": [{"name": "reader", "image": "busybox:1.37", "command": ["sleep", "600"],
+                    "volumeMounts": [{"name": "backups-disk", "mountPath": "/backups", "readOnly": true}]}],
+    "volumes": [{"name": "backups-disk", "persistentVolumeClaim": {"claimName": "redmine-backups"}}]
+  }}' >/dev/null
+trap 'kubectl_in_namespace delete pod "$backup_reader_pod" --wait=false >/dev/null 2>&1 || true' EXIT
+kubectl_in_namespace wait --for=condition=Ready "pod/$backup_reader_pod" --timeout=2m >/dev/null
+latest_database_backup=$(kubectl_in_namespace exec "$backup_reader_pod" -- sh -c 'ls -1t /backups/database/database_*.dump | head -1')
+echo "   Yedek: $latest_database_backup"
+
+kubectl_in_namespace exec "$postgres_pod" -c postgres -- psql -q -U postgres -c 'DROP DATABASE IF EXISTS restore_test' -c 'CREATE DATABASE restore_test'
+kubectl_in_namespace exec "$backup_reader_pod" -- cat "$latest_database_backup" \
+  | kubectl_in_namespace exec -i "$postgres_pod" -c postgres -- pg_restore -U postgres --no-owner -d restore_test
+
+echo "3. Karşılaştırma (canlı ↔ geri yüklenen):"
+count_query="SELECT (SELECT count(*) FROM users) || ' kullanıcı, ' || (SELECT count(*) FROM employees) || ' çalışan, ' || (SELECT count(*) FROM issues) || ' görev'"
+live_counts=$(kubectl_in_namespace exec "$postgres_pod" -c postgres -- psql -tA -U postgres -d redmine -c "$count_query")
+restored_counts=$(kubectl_in_namespace exec "$postgres_pod" -c postgres -- psql -tA -U postgres -d restore_test -c "$count_query")
+echo "   Canlı:          $live_counts"
+echo "   Geri yüklenen:  $restored_counts"
+
+kubectl_in_namespace exec "$postgres_pod" -c postgres -- psql -q -U postgres -c 'DROP DATABASE restore_test'
+
+if [[ "$live_counts" == "$restored_counts" ]]; then
+  echo "4. Başarılı: yedek eksiksiz geri yüklendi."
+else
+  echo "4. HATA: sayılar tutmuyor." >&2
+  exit 1
+fi

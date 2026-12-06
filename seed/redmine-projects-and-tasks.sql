@@ -6,7 +6,7 @@
 --   3. Redmine'ın hazır Türkçe verisi (iş tipleri, durumlar, roller, öncelikler):
 --      docker compose exec redmine bundle exec rake redmine:load_default_data REDMINE_LANG=tr
 -- Sonra bu dosya:
---   docker compose exec -T db psql -U redmine -d redmine < db/seed-projects-and-tasks.sql
+--   docker compose exec -T db psql -U redmine -d redmine < seed/redmine-projects-and-tasks.sql
 --
 -- Kişiler id ile değil kullanıcı adıyla (login) bağlanır; id'ler senkronda oluşur.
 -- Görev tarihleri bugüne göre: eksi gün = gecikmiş.
