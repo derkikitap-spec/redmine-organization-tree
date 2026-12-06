@@ -3,6 +3,7 @@
 brain
 docker
 plugins/redmine_organization_tree/test
+plugins/redmine_logging/test
 *.md
 bin
 kubernetes
