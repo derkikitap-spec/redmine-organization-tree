@@ -1,0 +1,44 @@
+# Ortama göre değişen bütün ayarlar burada. Kurumun ortamı için bu dosyanın bir kopyası düzenlenir.
+# Şifreler burada YOK: kurulumdan önce "<release>-secrets" Secret'ı oluşturulur (bin/k8s-create-secrets).
+
+# Redmine web uygulaması (eklenti imaja gömülü)
+redmine:
+  image:
+    repository: redmine-organization-tree   # CI'dan sonra: ghcr.io/derkikitap-spec/redmine-organization-tree
+    tag: local
+    pullPolicy: IfNotPresent
+  # Pod sayısı. Görev ekleri tek pod'a bağlanabilen bir diskte (ReadWriteOnce) durduğu için 1;
+  # birden fazla pod için paylaşımlı disk (ReadWriteMany) gerekir.
+  podCount: 1
+  # Tarayıcıdan girilen adres ve bu adresi karşılayan ingress (cluster'da kurulu nginx)
+  publicAddress: redmine.k8s.orb.local
+  ingressControllerName: nginx
+  # Görev ekleri (yüklenen dosyalar) için kalıcı disk boyutu
+  attachmentsDiskSize: 1Gi
+
+# PostgreSQL (CloudNativePG operatörüyle; operatör cluster'da kurulu olmalı)
+postgres:
+  podCount: 1
+  diskSize: 2Gi
+
+# Zamanlanmış işlerin saatleri (cron biçimi: dakika saat gün ay haftanın-günü)
+schedules:
+  syncLdapUsers: "0 * * * *"   # her saat başı
+
+# Kurumun LDAP / Active Directory sunucusu.
+# Gerçek AD için: address = AD sunucusu, usernameAttribute = sAMAccountName
+companyLdapServer:
+  address: ""                                          # boşsa aşağıdaki demo LDAP sunucusu kullanılır
+  port: 389
+  usersSearchBase: ou=people,dc=kurum,dc=gov,dc=tr     # kişilerin arandığı yer (LDAP'ta "base DN")
+  readonlyAccount: cn=readonly,dc=kurum,dc=gov,dc=tr   # okuma için servis hesabı (LDAP'ta "bind DN")
+  usernameAttribute: uid                               # kullanıcı adının tutulduğu alan
+
+# Demo LDAP sunucusu: kurumun AD'si yerine OpenLDAP + sahte kurum. Gerçek kurumda enabled: false.
+demoLdapServer:
+  enabled: true
+  image: osixia/openldap:1.5.0
+  organisationName: Kurum
+  domain: kurum.gov.tr
+  # Sahte kurumun kişileri; kurulumda dosyadan verilir: --set-file demoLdapServer.seedFile=ldap/seed.ldif
+  seedFile: ""

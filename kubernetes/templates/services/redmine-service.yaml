@@ -1,9 +1,9 @@
-# Redmine pod'larına cluster içinden sabit adres; ingress istekleri buraya iletir.
+# Redmine pod'larına cluster içinden sabit adres; ingress gelen istekleri buraya iletir.
 apiVersion: v1
 kind: Service
 metadata:
-  name: {{ include "names.redmine" . }}
-  labels: {{- include "labels.common" . | nindent 4 }}
+  name: {{ include "resource-name.redmine" . }}
+  labels: {{- include "labels.common-to-all-resources" . | nindent 4 }}
 spec:
   selector: { app.kubernetes.io/instance: {{ .Release.Name }}, app.kubernetes.io/component: redmine }
   ports:

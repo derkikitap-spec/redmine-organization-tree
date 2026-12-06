@@ -1,0 +1,12 @@
+{{- if .Values.demoLdapServer.enabled }}
+# Demo LDAP sunucusuna cluster içinden sabit adres; Redmine ve senkron buraya bağlanır.
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "resource-name.demo-ldap-server" . }}
+  labels: {{- include "labels.common-to-all-resources" . | nindent 4 }}
+spec:
+  selector: { app.kubernetes.io/instance: {{ .Release.Name }}, app.kubernetes.io/component: demo-ldap-server }
+  ports:
+    - { name: ldap, port: 389, targetPort: ldap }
+{{- end }}

@@ -1,0 +1,51 @@
+# Redmine web uygulaması + eklenti (imaja gömülü).
+# Açılışta Redmine ve eklenti migration'larını kendisi çalıştırır (pod sayısı 1, aynı anda iki migration çalışmaz).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "resource-name.redmine" . }}
+  labels: {{- include "labels.common-to-all-resources" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.redmine.podCount }}
+  strategy:
+    type: Recreate   # görev ekleri diski aynı anda tek pod'a bağlanabiliyor: eski pod kapanınca yenisi açılır
+  selector:
+    matchLabels: { app.kubernetes.io/instance: {{ .Release.Name }}, app.kubernetes.io/component: redmine }
+  template:
+    metadata:
+      labels:
+        {{- include "labels.common-to-all-resources" . | nindent 8 }}
+        app.kubernetes.io/component: redmine
+    spec:
+      containers:
+        - name: redmine
+          image: "{{ .Values.redmine.image.repository }}:{{ .Values.redmine.image.tag }}"
+          imagePullPolicy: {{ .Values.redmine.image.pullPolicy }}
+          env:
+            {{- include "redmine.environment-variables" . | nindent 12 }}
+          ports:
+            - name: http
+              containerPort: 3000
+          # Açılış kontrolü: Redmine açılışta birkaç dakika hazırlık yapıyor; 10 dakikaya kadar beklenir
+          startupProbe:
+            httpGet: { path: /login, port: http }
+            periodSeconds: 10
+            failureThreshold: 60
+          # Hazır mı kontrolü: cevap vermiyorsa ona istek gönderilmez
+          readinessProbe:
+            httpGet: { path: /login, port: http }
+            periodSeconds: 10
+          # Canlı mı kontrolü: takılırsa yeniden başlatılır
+          livenessProbe:
+            httpGet: { path: /login, port: http }
+            periodSeconds: 20
+          resources:
+            requests: { cpu: 100m, memory: 300Mi }
+            limits: { memory: 1Gi }
+          volumeMounts:
+            - name: redmine-attachments-disk
+              mountPath: /usr/src/redmine/files
+      volumes:
+        - name: redmine-attachments-disk
+          persistentVolumeClaim:
+            claimName: {{ include "resource-name.redmine" . }}-attachments

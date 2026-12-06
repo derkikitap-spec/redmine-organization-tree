@@ -1,0 +1,16 @@
+# PostgreSQL, CloudNativePG operatörüyle. Veritabanı kullanıcısını ve şifresini operatör üretir
+# ve "<release>-postgres-app" Secret'ına yazar; Redmine oradan okur.
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: {{ include "resource-name.postgres-cluster" . }}
+  labels: {{- include "labels.common-to-all-resources" . | nindent 4 }}
+spec:
+  instances: {{ .Values.postgres.podCount }}
+  imageName: ghcr.io/cloudnative-pg/postgresql:18
+  storage:
+    size: {{ .Values.postgres.diskSize }}
+  bootstrap:
+    initdb:
+      database: redmine
+      owner: redmine

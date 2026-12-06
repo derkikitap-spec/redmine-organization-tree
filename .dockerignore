@@ -6,6 +6,6 @@ plugins/redmine_organization_tree/test
 *.md
 bin
 db
-deploy
+kubernetes
 ldap
 .github

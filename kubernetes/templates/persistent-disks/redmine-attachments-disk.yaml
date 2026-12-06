@@ -2,10 +2,10 @@
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
-  name: {{ include "names.redmine" . }}-attachments
-  labels: {{- include "labels.common" . | nindent 4 }}
+  name: {{ include "resource-name.redmine" . }}-attachments
+  labels: {{- include "labels.common-to-all-resources" . | nindent 4 }}
 spec:
   accessModes: [ReadWriteOnce]
   resources:
     requests:
-      storage: {{ .Values.attachmentsDiskSize }}
+      storage: {{ .Values.redmine.attachmentsDiskSize }}

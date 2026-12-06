@@ -13,7 +13,7 @@ plugins/redmine_organization_tree/  # eklentinin kendisi (Ruby)
 docker/redmine-dev/         # lokal geliştirme/test imajı (dev + test gem'leri)
 Dockerfile                  # canlı imaj: Redmine 6.1 + eklenti gömülü
 docker-compose.yml          # lokal geliştirme ortamı: Postgres + Redmine + OpenLDAP
-deploy/helm/                # Kubernetes kurulumu (Helm chart)
+kubernetes/                 # uygulamayı Kubernetes'te çalıştıran her şey (Helm chart)
 ldap/seed.ldif              # seed: sahte kurumun kişileri ve amirleri (30 kişi, 4 seviye)
 db/seed-projects-and-tasks.sql  # seed: demo projeleri ve görevleri (sadece demo)
 bin/test                    # testler ve lint (Docker içinde)
@@ -77,28 +77,43 @@ bin/test lint   # rubocop, Redmine'ın kod stili kurallarıyla
 
 ## Kubernetes (lokalde OrbStack)
 
-Chart (`deploy/helm/redmine-organization-tree/templates/`):
+`kubernetes/` klasörü (Helm chart). Kaynaklar türlerine göre klasörlerde; dosya adı neye ait olduğunu söyler:
 
-| Dosya | Ne |
-|---|---|
-| `redmine-deployment.yaml` | Redmine + eklenti (imaja gömülü); açılışta migration'ları kendisi çalıştırır |
-| `redmine-service.yaml`, `redmine-ingress.yaml` | Cluster içi adres ve dışarıdan erişim (nginx) |
-| `redmine-attachments-disk.yaml` | Görev ekleri için kalıcı disk |
-| `postgres-cluster.yaml` | PostgreSQL (CloudNativePG); DB şifresini operatör üretir |
-| `sync-ldap-users-cronjob.yaml` | Saatte bir LDAP'tan senkron |
-| `demo-ldap-server.yaml` | Demo dizini: OpenLDAP + `ldap/seed.ldif` (kurumda kapatılır, AD kullanılır) |
+```
+kubernetes/
+├── Chart.yaml                                  # chart'ın adı ve sürümü
+├── values.yaml                                 # ortama göre değişen ayarlar (şifre yok)
+└── templates/                                  # Helm bu klasör adını zorunlu tutuyor
+    ├── _shared-names-labels-and-environment-variables.tpl   # ortak tanımlar
+    ├── deployments/                            # sürekli çalışan uygulamalar
+    │   ├── redmine-deployment.yaml             # Redmine + eklenti; açılışta migration'ları kendisi çalıştırır
+    │   └── demo-ldap-server-deployment.yaml    # kurumun AD'si yerine demo LDAP (kurumda kapatılır)
+    ├── services/                               # cluster içi sabit adresler
+    │   ├── redmine-service.yaml
+    │   └── demo-ldap-server-service.yaml
+    ├── ingresses/                              # dışarıdan erişim (nginx)
+    │   └── redmine-ingress.yaml
+    ├── config-files/
+    │   └── demo-ldap-seed-file.yaml            # demo LDAP'a açılışta yüklenen sahte kurum (ldap/seed.ldif)
+    ├── persistent-disks/                       # pod silinse de kalan diskler
+    │   └── redmine-attachments-disk.yaml       # görev ekleri
+    ├── cronjobs/                               # zamanlanmış işler
+    │   └── sync-ldap-users-every-hour.yaml     # saatte bir LDAP'tan senkron
+    └── database/
+        └── postgres-cluster.yaml               # PostgreSQL (CloudNativePG); DB şifresini operatör üretir
+```
 
 Loglar container çıktısındadır (Loki toplar, Grafana'dan izlenir). Gerekenler: cluster'da ingress-nginx ve CloudNativePG operatörü.
 
 ```bash
 docker build -t redmine-organization-tree:local .   # canlı imaj (OrbStack K8s lokal imajı doğrudan kullanır)
 bin/k8s-create-secrets                               # Secret'ı .env'den oluşturur (repoya şifre girmez)
-helm upgrade --install redmine deploy/helm/redmine-organization-tree \
-  --kube-context=orbstack -n redmine --set-file demoLdap.seedLdif=ldap/seed.ldif
+helm upgrade --install redmine kubernetes \
+  --kube-context=orbstack -n redmine --set-file demoLdapServer.seedFile=ldap/seed.ldif
 kubectl --context=orbstack -n redmine create job --from=cronjob/redmine-sync-ldap-users redmine-sync-ldap-users-now   # ilk senkron, saat başını beklemeden
-bin/k8s-load-demo-data                               # demo projeleri ve görevleri (bir kez)
+bin/k8s-load-demo-projects-and-tasks                 # demo projeleri ve görevleri (bir kez)
 ```
 
 Adres: http://redmine.k8s.orb.local
 
-Kurumun ortamında: `demoLdap.enabled=false`, `ldap.host` kurumun AD'si, `ldap.loginAttribute=sAMAccountName`, `ingress.host` kurumun adresi.
+Kurumun ortamında (`values.yaml`): `demoLdapServer.enabled: false`, `companyLdapServer.address` kurumun AD'si, `companyLdapServer.usernameAttribute: sAMAccountName`, `redmine.publicAddress` kurumun adresi.

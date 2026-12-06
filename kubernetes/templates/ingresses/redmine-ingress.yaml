@@ -1,0 +1,18 @@
+# Dışarıdan erişim: redmine.publicAddress adresine gelen isteği nginx (cluster'da kurulu) Redmine servisine iletir.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ include "resource-name.redmine" . }}
+  labels: {{- include "labels.common-to-all-resources" . | nindent 4 }}
+spec:
+  ingressClassName: {{ .Values.redmine.ingressControllerName }}
+  rules:
+    - host: {{ .Values.redmine.publicAddress }}
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ include "resource-name.redmine" . }}
+                port: { name: http }

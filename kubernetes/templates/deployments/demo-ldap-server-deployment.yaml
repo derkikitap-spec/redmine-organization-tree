@@ -1,0 +1,45 @@
+{{- if .Values.demoLdapServer.enabled }}
+# Demo LDAP sunucusu: kurumun AD'si yerine OpenLDAP; açılışta sahte kurumu yükler. Gerçek kurumda kapatılır.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "resource-name.demo-ldap-server" . }}
+  labels: {{- include "labels.common-to-all-resources" . | nindent 4 }}
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app.kubernetes.io/instance: {{ .Release.Name }}, app.kubernetes.io/component: demo-ldap-server }
+  template:
+    metadata:
+      labels:
+        {{- include "labels.common-to-all-resources" . | nindent 8 }}
+        app.kubernetes.io/component: demo-ldap-server
+    spec:
+      containers:
+        - name: demo-ldap-server
+          image: {{ .Values.demoLdapServer.image }}
+          args: [--copy-service]   # bağlanan seed dosyası salt okunur; imaj kendi kopyasıyla çalışır
+          env:
+            - { name: LDAP_ORGANISATION, value: {{ .Values.demoLdapServer.organisationName | quote }} }
+            - { name: LDAP_DOMAIN, value: {{ .Values.demoLdapServer.domain | quote }} }
+            - name: LDAP_ADMIN_PASSWORD
+              valueFrom: { secretKeyRef: { name: {{ include "resource-name.secrets" . }}, key: demo-ldap-admin-password } }
+            # Senkronun ve girişin kullandığı salt okunur servis hesabı
+            - { name: LDAP_READONLY_USER, value: "true" }
+            - { name: LDAP_READONLY_USER_USERNAME, value: readonly }
+            - name: LDAP_READONLY_USER_PASSWORD
+              valueFrom: { secretKeyRef: { name: {{ include "resource-name.secrets" . }}, key: ldap-readonly-account-password } }
+          ports:
+            - { name: ldap, containerPort: 389 }
+          readinessProbe:
+            tcpSocket: { port: ldap }
+          volumeMounts:
+            # Tek dosya olarak bağlanır (subPath): klasör olarak bağlanınca Kubernetes'in gizli
+            # kopyaları da okunup kayıtlar iki kez eklenmeye çalışılıyor.
+            - name: demo-ldap-seed-file
+              mountPath: /container/service/slapd/assets/config/bootstrap/ldif/custom/seed.ldif
+              subPath: seed.ldif
+      volumes:
+        - name: demo-ldap-seed-file
+          configMap: { name: {{ include "resource-name.demo-ldap-server" . }}-seed-file }
+{{- end }}
