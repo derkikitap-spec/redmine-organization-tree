@@ -110,7 +110,6 @@ kubernetes/
 Loglar container çıktısındadır (Loki toplar, Grafana'dan izlenir). Gerekenler: cluster'da ingress-nginx ve CloudNativePG operatörü.
 
 ```bash
-docker build -t redmine-organization-tree:local .   # canlı imaj (OrbStack K8s lokal imajı doğrudan kullanır)
 bin/k8s-create-secrets                               # Secret'ı .env'den oluşturur (repoya şifre girmez)
 helm upgrade --install redmine kubernetes \
   --kube-context=orbstack -n redmine --set-file demoLdapServer.seedFile=seed/ldap-people-and-managers.ldif
@@ -119,6 +118,8 @@ bin/k8s-load-demo-projects-and-tasks                 # demo projeleri ve görevl
 ```
 
 Adres: http://redmine.k8s.orb.local
+
+İmajı CI oluşturur ve `ghcr.io/derkikitap-spec/redmine-organization-tree`'ye gönderir; `kubernetes/values.yaml`'daki `redmine.image.tag`'i de CI her `main` push'unda yeni imajın commit koduna çevirir.
 
 Yedeğin geri yüklenebildiğini denemek (canlı veritabanına dokunmaz; geçici bir veritabanına geri yükleyip kayıt sayılarını karşılaştırır):
 

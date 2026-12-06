@@ -1,4 +1,8 @@
-# CI: main'e her push'ta lint → test → canlı imajı oluştur → GitHub'ın imaj deposuna (ghcr.io) gönder.
+# CI: main'e her push'ta
+#   1. lint-and-test                             → rubocop + testler
+#   2. publish-image                             → canlı imajı oluştur, GitHub'ın imaj deposuna (ghcr.io) gönder
+#   3. update-image-version-in-kubernetes-values → kubernetes/values.yaml'daki imaj sürümünü yeni imaja çevirip commit'le
+# Argo CD (cluster'ın içinde) values.yaml'daki değişikliği görüp yeni sürümü kurar.
 # Feature branch'lerde ve pull request'lerde çalışmaz (bkz. brain/technical-decisions.md).
 # Kubernetes kaynak kodu değil imaj çalıştırdığı için, koddaki her değişiklik yeni bir imaj demektir.
 name: CI - lint, test and publish image
@@ -61,3 +65,28 @@ jobs:
           labels: |
             org.opencontainers.image.source=https://github.com/${{ github.repository }}
             org.opencontainers.image.revision=${{ github.sha }}
+
+  update-image-version-in-kubernetes-values:
+    runs-on: ubuntu-latest
+    needs: publish-image            # imaj ghcr.io'ya gönderilmeden sürüm yazılmaz
+    permissions:
+      contents: write               # values.yaml değişikliğini commit'leyip push edebilmek için
+    steps:
+      - uses: actions/checkout@v4
+
+      # Sadece "redmine.image.tag" satırı değişir; dosyanın geri kalanı (yorumlar, hizalama) olduğu gibi kalır.
+      - name: values.yaml'da redmine.image.tag'i bu commit'in koduna çevir
+        run: |
+          sed -i -E 's/^(    tag: )[^ ]+/\1${{ github.sha }}/' kubernetes/values.yaml
+          grep -q "^    tag: ${{ github.sha }}" kubernetes/values.yaml || { echo "redmine.image.tag satırı bulunamadı"; exit 1; }
+
+      # Bu commit'i GitHub'ın kendi anahtarı atıyor; GitHub bu yüzden CI'ı yeniden tetiklemez (sonsuz döngü olmaz).
+      - name: Değişikliği commit'le ve push et
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add kubernetes/values.yaml
+          git diff --cached --quiet && { echo "Sürüm zaten güncel, commit gerekmiyor"; exit 0; }
+          git commit -m "deploy: redmine image ${{ github.sha }}"
+          git pull --rebase   # CI çalışırken main'e başka bir commit geldiyse önce onu al
+          git push
