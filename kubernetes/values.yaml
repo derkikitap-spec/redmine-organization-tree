@@ -5,7 +5,7 @@
 redmine:
   image:
     repository: ghcr.io/derkikitap-spec/redmine-organization-tree   # CI her main push'unda buraya gönderir
-    tag: dbd95c184f2b98ea3cc6f91dfb6aeec2053eeb9b             # CI her main push'unda bunu yeni imajın commit koduna çevirir (Argo CD bunu izler)
+    tag: 07804f8b51e528e38c2ac95acaa5b1869d3b0e49             # CI her main push'unda bunu yeni imajın commit koduna çevirir (Argo CD bunu izler)
     pullPolicy: IfNotPresent
   # Pod sayısı. Görev ekleri tek pod'a bağlanabilen bir diskte (ReadWriteOnce) durduğu için 1;
   # birden fazla pod için paylaşımlı disk (ReadWriteMany) gerekir.
