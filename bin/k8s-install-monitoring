@@ -4,6 +4,7 @@
 #   1. Loki  → logları saklayan depo
 #   2. Alloy → log toplayıcı: pod'ların console çıktısını Loki'ye taşır
 #   3. Grafana → ekran: Loki'deki logları tarayıcıda gösterir (http://grafana.k8s.orb.local)
+#   4. Hazır dashboard'lar → monitoring/dashboards/*.json, Grafana kendisi yükler
 # Tekrar çalıştırmak güvenli.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -19,6 +20,15 @@ helm repo update grafana >/dev/null
 helm_install_into_monitoring loki grafana/loki --version 7.7.0 --values monitoring/loki-settings.yaml
 helm_install_into_monitoring log-collector grafana/alloy --version 1.16.0 --values monitoring/log-collector-settings.yaml
 helm_install_into_monitoring grafana grafana/grafana --version 10.5.15 --values monitoring/grafana-settings.yaml
+
+# Hazır dashboard'lar: her JSON dosyası etiketli bir ConfigMap olur, Grafana bunu görüp dashboard'u oluşturur
+for dashboard_file in monitoring/dashboards/*.json; do
+  configmap_name="dashboard-$(basename "$dashboard_file" .json)"
+  kubectl --context="$KUBE_CONTEXT" -n monitoring create configmap "$configmap_name" --from-file="$dashboard_file" \
+    --dry-run=client -o yaml \
+    | kubectl --context="$KUBE_CONTEXT" label --local -f - grafana_dashboard=1 -o yaml \
+    | kubectl --context="$KUBE_CONTEXT" apply -f -
+done
 
 echo
 echo "Grafana: http://grafana.k8s.orb.local   Kullanıcı: admin"

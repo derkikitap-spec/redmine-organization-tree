@@ -16,7 +16,22 @@ datasources:
     apiVersion: 1
     datasources:
       - name: Loki
+        uid: loki                # dashboard dosyaları veri kaynağını bu adla bulur
         type: loki
         access: proxy
         url: http://loki-gateway.monitoring.svc
         isDefault: true
+
+# Hazır dashboard'lar koddan gelir: monitoring/dashboards/*.json dosyaları "grafana_dashboard" etiketli
+# ConfigMap olarak yüklenir (bin/k8s-install-monitoring), Grafana bunları görüp kendisi oluşturur.
+# Böylece Grafana yeniden başlasa da dashboard'lar kaybolmaz.
+sidecar:
+  dashboards:
+    enabled: true
+    label: grafana_dashboard
+
+# Grafana açılınca karşılama sayfası yerine doğrudan Redmine log dashboard'u gelsin
+grafana.ini:
+  dashboards:
+    default_home_dashboard_path: /tmp/dashboards/redmine-logs-dashboard.json
+
