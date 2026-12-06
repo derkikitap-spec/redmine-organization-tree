@@ -4,3 +4,8 @@ brain
 docker
 plugins/redmine_organization_tree/test
 *.md
+bin
+db
+deploy
+ldap
+.github
