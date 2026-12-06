@@ -19,8 +19,12 @@ jobs:
 
       - name: Testler için geçici .env oluştur (rastgele şifreler, sadece bu çalışma için)
         run: |
-          echo "POSTGRES_PASSWORD=$(openssl rand -hex 16)" > .env
-          echo "REDMINE_SECRET_KEY_BASE=$(openssl rand -hex 64)" >> .env
+          {
+            echo "POSTGRES_PASSWORD=$(openssl rand -hex 16)"
+            echo "REDMINE_SECRET_KEY_BASE=$(openssl rand -hex 64)"
+            echo "LDAP_ADMIN_PASSWORD=$(openssl rand -hex 16)"
+            echo "LDAP_READONLY_PASSWORD=$(openssl rand -hex 16)"
+          } > .env
 
       - name: Geliştirme imajını oluştur (test gem'leriyle)
         run: docker compose build redmine
