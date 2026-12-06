@@ -10,6 +10,7 @@ Kurumun AD/LDAP dizinindeki amir-ast ilişkilerini okuyup Redmine ana sayfasınd
 
 ```
 plugins/redmine_organization_tree/  # eklentinin kendisi (Ruby)
+plugins/redmine_logging/            # ortak log eklentisi: tek satırla, aynı biçimde log (başka eklentiler de kullanabilir)
 docker/redmine-dev/         # lokal geliştirme/test imajı (dev + test gem'leri)
 Dockerfile                  # canlı imaj: Redmine 6.1 + eklenti gömülü
 docker-compose.yml          # lokal geliştirme ortamı: Postgres + Redmine + OpenLDAP
@@ -153,4 +154,30 @@ bin/k8s-install-argocd      # Argo CD'yi kurar, izleme dosyasını uygular, web 
 ```
 
 Web ekranı: http://argocd.k8s.orb.local (kullanıcı `admin`). Hangi sürümün kurulu olduğu, son deploy zamanı ve bozuk bir şey olup olmadığı burada görünür.
+
+## Loglar
+
+Eklentiler ortak `redmine_logging` eklentisiyle tek satırla log yazar (.NET'teki `ILogger` gibi):
+
+```ruby
+OrganizationTree::LOGGER.warn('task_view_denied', viewer: 'ali.kurt', person: 'mehmet.demir')
+```
+
+Hepsi aynı biçimde tek satır üretir:
+
+```
+[redmine_organization_tree] level=warn event=task_view_denied viewer=ali.kurt person=mehmet.demir
+[redmine_organization_tree] level=info event=ldap_sync_finished read=30 created=0 updated=0 locked=0 warnings=0
+```
+
+| Olay | Seviye | Ne zaman |
+|---|---|---|
+| `task_view_allowed` | info | Biri bir kişinin görevlerini görüntüledi (denetim kaydı) |
+| `task_view_denied` | warn | Yetkisi olmayan birinin görevleri istendi (404 döndü) |
+| `ldap_sync_finished` | info | Senkron bitti: kaç kişi okundu, oluşturuldu, kilitlendi |
+| `ldap_sync_warning` | warn | Senkronda atlanan ya da güncellenemeyen kişi |
+| `ldap_unreachable` | error | LDAP'a ulaşılamadı |
+| `ldap_sync_failed` | error | Senkron başka bir hatayla durdu |
+
+Lokalde görmek için: `docker compose logs -f redmine | grep redmine_organization_tree`
 
