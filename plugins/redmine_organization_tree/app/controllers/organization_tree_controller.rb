@@ -27,8 +27,12 @@ class OrganizationTreeController < ApplicationController
   # (kişinin varlığı da sızdırılmaz).
   def tasks
     person = User.find(params[:id])
-    return render_404 unless OrganizationTree::TaskVisibility.allowed?(User.current, person)
+    unless OrganizationTree::TaskVisibility.allowed?(User.current, person)
+      OrganizationTree::LOGGER.warn('task_view_denied', viewer: User.current.login, person: person.login)
+      return render_404
+    end
 
+    OrganizationTree::LOGGER.info('task_view_allowed', viewer: User.current.login, person: person.login)
     render partial: 'tasks', locals: { person: person,
                                        person_employee_record: Employee.includes(:manager).find_by(user: person),
                                        tasks: OrganizationTree::TaskVisibility.open_tasks_of(person) }

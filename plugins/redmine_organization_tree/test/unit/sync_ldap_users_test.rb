@@ -75,6 +75,12 @@ class SyncLdapUsersTest < ActiveSupport::TestCase
     assert Employee.find_by(user: User.find_by_login('ali.kurt'))
   end
 
+  def test_writes_summary_to_log
+    log = capture_redmine_log { sync(person('mehmet.demir'), person('ayse.yilmaz', manager: 'mehmet.demir')) }
+
+    assert_includes log, 'level=info event=ldap_sync_finished read=2 created=2 updated=0 locked=0 warnings=0'
+  end
+
   def test_nothing_changes_when_sync_fails_halfway
     broken = person('ali.kurt').tap { |p| p.dn = nil } # dn'i olmayan kayıt employees'a yazılamaz
 

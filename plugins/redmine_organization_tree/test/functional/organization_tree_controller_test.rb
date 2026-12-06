@@ -72,9 +72,10 @@ class OrganizationTreeControllerTest < Redmine::ControllerTest
 
   def test_employee_cannot_see_manager_tasks
     @request.session[:user_id] = 3
-    get :tasks, params: { id: 2 }, xhr: true
+    log = capture_redmine_log { get :tasks, params: { id: 2 }, xhr: true }
 
     assert_response :not_found
+    assert_includes log, '[redmine_organization_tree] level=warn event=task_view_denied viewer=dlopper person=jsmith'
   end
 
   def test_anonymous_user_is_sent_to_login

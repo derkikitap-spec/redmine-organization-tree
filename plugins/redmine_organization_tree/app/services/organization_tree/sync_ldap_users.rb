@@ -35,7 +35,14 @@ module OrganizationTree
         lock_users_missing_from(redmine_users_by_ldap_dn.values)
       end
 
+      log_result
       @result
+    rescue Ldap::PeopleReader::Error => e
+      LOGGER.error('ldap_unreachable', host: @ldap_auth_source.host, error: e.message)
+      raise
+    rescue StandardError => e
+      LOGGER.error('ldap_sync_failed', error: "#{e.class}: #{e.message}")
+      raise
     end
 
     private
@@ -109,6 +116,12 @@ module OrganizationTree
         user.lock!
         @result.locked += 1
       end
+    end
+
+    def log_result
+      @result.warnings.each { |warning| LOGGER.warn('ldap_sync_warning', detail: warning) }
+      LOGGER.info('ldap_sync_finished', read: @result.read, created: @result.created, updated: @result.updated,
+                                        locked: @result.locked, warnings: @result.warnings.size)
     end
 
     def warn(ldap_person, message)
