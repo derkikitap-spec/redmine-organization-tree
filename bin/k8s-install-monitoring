@@ -4,7 +4,8 @@
 #   1. Loki  → logları saklayan depo
 #   2. Alloy → log toplayıcı: pod'ların console çıktısını Loki'ye taşır
 #   3. Grafana → ekran: Loki'deki logları tarayıcıda gösterir (http://grafana.k8s.orb.local)
-#   4. Hazır dashboard'lar → monitoring/dashboards/*.json, Grafana kendisi yükler
+#   4. Prometheus → sağlık sayıları: pod ayakta mı, CPU/RAM, senkron ve yedek başarılı mı
+#   5. Hazır dashboard'lar → monitoring/dashboards/*.json, Grafana kendisi yükler
 # Tekrar çalıştırmak güvenli.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -15,10 +16,12 @@ helm_install_into_monitoring() {
 }
 
 helm repo add grafana https://grafana.github.io/helm-charts >/dev/null 2>&1 || true
-helm repo update grafana >/dev/null
+helm repo add prometheus-community https://prometheus-community.github.io/helm-charts >/dev/null 2>&1 || true
+helm repo update grafana prometheus-community >/dev/null
 
 helm_install_into_monitoring loki grafana/loki --version 7.7.0 --values monitoring/loki-settings.yaml
 helm_install_into_monitoring log-collector grafana/alloy --version 1.16.0 --values monitoring/log-collector-settings.yaml
+helm_install_into_monitoring prometheus prometheus-community/prometheus --version 31.0.2 --values monitoring/prometheus-settings.yaml
 helm_install_into_monitoring grafana grafana/grafana --version 10.5.15 --values monitoring/grafana-settings.yaml
 
 # Hazır dashboard'lar: her JSON dosyası etiketli bir ConfigMap olur, Grafana bunu görüp dashboard'u oluşturur

@@ -395,5 +395,12 @@
         "enableLogDetails": true
       }
     }
+  ],
+  "links": [
+    {
+      "title": "Redmine – sağlık",
+      "type": "link",
+      "url": "/d/redmine-health"
+    }
   ]
 }

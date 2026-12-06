@@ -1,5 +1,5 @@
-# Grafana: logları (ve sonra metrikleri) tarayıcıda gösteren ekran. Sizdeki Graylog'un web ekranı gibi.
-# Hiçbir şey saklamaz; Loki'den okuyup gösterir. Resmi Helm paketi "grafana/grafana" için ayarlar.
+# Grafana: logları (Loki) ve sağlık sayılarını (Prometheus) tarayıcıda gösteren ekran. Sizdeki Graylog'un web ekranı gibi.
+# Hiçbir şey saklamaz; Loki'den ve Prometheus'tan okuyup gösterir. Resmi Helm paketi "grafana/grafana" için ayarlar.
 # Kurulum: bin/k8s-install-monitoring
 #
 # Adres: http://grafana.k8s.orb.local   Kullanıcı: admin   (şifreyi kurulum script'i yazdırır)
@@ -21,6 +21,11 @@ datasources:
         access: proxy
         url: http://loki-gateway.monitoring.svc
         isDefault: true
+      - name: Prometheus
+        uid: prometheus          # sağlık dashboard'u veri kaynağını bu adla bulur
+        type: prometheus
+        access: proxy
+        url: http://prometheus-server.monitoring.svc
 
 # Hazır dashboard'lar koddan gelir: monitoring/dashboards/*.json dosyaları "grafana_dashboard" etiketli
 # ConfigMap olarak yüklenir (bin/k8s-install-monitoring), Grafana bunları görüp kendisi oluşturur.

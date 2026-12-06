@@ -1,0 +1,38 @@
+# Prometheus: "sistem şu an ayakta mı?" sorusunun sayılarını tutar. 30 saniyede bir kendisi sorar (çeker).
+# Loglar olanı gösterir; Prometheus ise çöken ya da hiç çalışmayan şeyi de görür (cevap gelmez → bilinir).
+# Resmi Helm paketi "prometheus-community/prometheus" için ayarlar. Kurulum: bin/k8s-install-monitoring
+#
+# Sayılar Kubernetes'ten gelir, kod yazılmaz:
+#   - kube-state-metrics: pod ayakta mı, kaç kez yeniden başladı, CronJob son ne zaman başarılı oldu
+#   - Kubernetes'in kendisi (kubelet): pod'ların CPU ve RAM kullanımı (aşağıdaki ek okuma adresinden)
+server:
+  global:
+    scrape_interval: 30s
+  retention: 7d              # sayılar 7 gün saklanır (demo)
+  persistentVolume:
+    size: 2Gi
+
+# Pod'ların CPU ve RAM kullanımı: kubelet'in "/metrics/resource" adresinden okunur.
+# (Standart adres "/metrics/cadvisor" OrbStack'te pod bazında sayı vermiyor; bu adres her Kubernetes'te var.)
+extraScrapeConfigs: |
+  - job_name: kubernetes-pods-cpu-and-memory
+    scheme: https
+    metrics_path: /metrics/resource
+    bearer_token_file: /var/run/secrets/kubernetes.io/serviceaccount/token
+    tls_config:
+      ca_file: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt
+      insecure_skip_verify: true
+    kubernetes_sd_configs:
+      - role: node
+
+# Pod ve CronJob durumlarını sayıya çeviren yardımcı (aynı paketin parçası)
+kube-state-metrics:
+  enabled: true
+
+# Bu adımda gerekmeyenler kapalı. Alarmlar (alertmanager) bir sonraki adımda açılır.
+alertmanager:
+  enabled: false
+prometheus-node-exporter:
+  enabled: false
+prometheus-pushgateway:
+  enabled: false
