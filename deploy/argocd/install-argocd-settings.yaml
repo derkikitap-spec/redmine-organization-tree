@@ -1,0 +1,26 @@
+# Argo CD'nin kendi kurulum ayarları (resmi Helm paketi "argo/argo-cd" için).
+# Kurulum: bin/k8s-install-argocd
+# Web ekranı: http://argocd.k8s.orb.local  (kullanıcı: admin, şifreyi script yazdırır)
+
+server:
+  # HTTPS'i ingress (nginx) üstlenmediği demo ortamında Argo CD'nin web ekranı düz HTTP ile açılır.
+  # Kurumda HTTPS sertifikası ingress'te sonlanır ve bu ayar yine aynı kalır.
+  insecure: true
+  ingress:
+    enabled: true
+    ingressClassName: nginx
+    hostname: argocd.k8s.orb.local
+
+configs:
+  params:
+    server.insecure: true
+  cm:
+    # GitHub'a ne sıklıkla bakılsın (varsayılan 3 dakika). Demo için 1 dakika.
+    timeout.reconciliation: 60s
+
+# Demo için gerekmeyen parçalar kapalı: bildirimler ve Dex (kurumsal giriş/SSO).
+# Kurumda Dex açılıp Argo CD'ye de AD ile giriş yapılabilir (yol haritası).
+dex:
+  enabled: false
+notifications:
+  enabled: false

@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# Argo CD'yi lokal Kubernetes'e kurar ve ona bu repoyu izlemesini söyler.
+#   1. Argo CD'yi resmi Helm paketinden kurar (ayarlar: deploy/argocd/install-argocd-settings.yaml)
+#   2. deploy/argocd/watch-github-and-deploy-redmine.yaml'ı uygular: GitHub'daki kubernetes/ klasörü değişince otomatik deploy
+#   3. Web ekranının adresini ve admin şifresini yazdırır
+# Ön koşul: uygulamanın şifreleri cluster'da olmalı (bin/k8s-create-secrets). Tekrar çalıştırmak güvenli.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+KUBE_CONTEXT="${KUBE_CONTEXT:-orbstack}"
+
+helm repo add argo https://argoproj.github.io/argo-helm >/dev/null 2>&1 || true
+helm repo update argo >/dev/null
+helm upgrade --install argocd argo/argo-cd --kube-context="$KUBE_CONTEXT" \
+  --namespace argocd --create-namespace \
+  --values deploy/argocd/install-argocd-settings.yaml --wait --timeout 10m
+
+kubectl --context="$KUBE_CONTEXT" apply -f deploy/argocd/watch-github-and-deploy-redmine.yaml
+
+admin_password=$(kubectl --context="$KUBE_CONTEXT" -n argocd get secret argocd-initial-admin-secret \
+  -o jsonpath='{.data.password}' | base64 -d)
+echo
+echo "Argo CD hazır: http://argocd.k8s.orb.local"
+echo "Kullanıcı: admin   Şifre: $admin_password"

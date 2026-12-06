@@ -14,6 +14,7 @@ docker/redmine-dev/         # lokal geliştirme/test imajı (dev + test gem'leri
 Dockerfile                  # canlı imaj: Redmine 6.1 + eklenti gömülü
 docker-compose.yml          # lokal geliştirme ortamı: Postgres + Redmine + OpenLDAP
 kubernetes/                 # uygulamayı Kubernetes'te çalıştıran her şey (Helm chart)
+deploy/argocd/              # otomatik deploy: Argo CD kurulum ayarları + GitHub'ı izleme dosyası
 seed/                       # demo verisi (sadece lokal/demo)
   ldap-people-and-managers.ldif    # sahte kurumun kişileri ve amirleri (30 kişi, 4 seviye), LDAP'a
   redmine-projects-and-tasks.sql   # demo projeleri ve görevleri, Postgres'e
@@ -128,3 +129,28 @@ bin/k8s-test-backup-restore
 ```
 
 Kurumun ortamında (`values.yaml`): `demoLdapServer.enabled: false`, `companyLdapServer.address` kurumun AD'si, `companyLdapServer.usernameAttribute: sAMAccountName`, `redmine.publicAddress` kurumun adresi.
+
+## Otomatik deploy (Argo CD)
+
+Argo CD cluster'ın içinde çalışır ve GitHub'daki `kubernetes/` klasörünü izler. CI her `main` push'unda yeni imajın sürümünü `kubernetes/values.yaml`'a yazar; Argo CD bu değişikliği birkaç dakika içinde görüp kurar. Yani **deploy = `main`'e push**; elle `helm upgrade` yazılmaz.
+
+```
+push → CI: lint + test → imajı ghcr.io'ya gönder → values.yaml'a yeni sürümü yaz
+                                                          ↓
+                                Argo CD (cluster'da) değişikliği görür → kurar
+```
+
+```
+deploy/                                       # kod cluster'a NASIL gidiyor (kubernetes/ ise cluster'da NE çalışıyor)
+└── argocd/
+    ├── install-argocd-settings.yaml          # Argo CD'nin kendi kurulum ayarları (web ekranı adresi vb.)
+    └── watch-github-and-deploy-redmine.yaml  # Argo CD'ye: "bu reponun kubernetes/ klasörünü izle, redmine namespace'ine kur"
+```
+
+```bash
+bin/k8s-create-secrets      # uygulamanın şifreleri (bir kez)
+bin/k8s-install-argocd      # Argo CD'yi kurar, izleme dosyasını uygular, web ekranı şifresini yazdırır
+```
+
+Web ekranı: http://argocd.k8s.orb.local (kullanıcı `admin`). Hangi sürümün kurulu olduğu, son deploy zamanı ve bozuk bir şey olup olmadığı burada görünür.
+

@@ -1,0 +1,34 @@
+# Argo CD'ye ne izleyeceğini ve nereye kuracağını söyleyen tek dosya ("Application").
+# GitHub'daki kubernetes/ klasörü (Helm chart) değişince, Argo CD cluster'ı birkaç dakika içinde ona benzetir.
+# Yani deploy = main'e push. Kimse elle "helm upgrade" yazmaz.
+# Kurulum: bin/k8s-install-argocd (Argo CD'yi kurar ve bu dosyayı uygular)
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: redmine            # Helm'deki release adı da bu olur: kaynaklar redmine, redmine-postgres, ...
+  namespace: argocd
+spec:
+  project: default
+
+  # NEYİ izlesin: bu reponun main branch'indeki kubernetes/ klasörü
+  source:
+    repoURL: https://github.com/derkikitap-spec/redmine-organization-tree.git
+    targetRevision: main
+    path: kubernetes
+    helm:
+      # Demo LDAP sunucusunun sahte kurumu repodaki seed dosyasından okunur
+      fileParameters:
+        - name: demoLdapServer.seedFile
+          path: ../seed/ldap-people-and-managers.ldif
+
+  # NEREYE kursun: bu cluster'daki redmine namespace'i
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: redmine
+
+  syncPolicy:
+    automated:
+      selfHeal: true       # biri cluster'da elle bir şey değiştirirse GitHub'daki haline geri getir
+      prune: true          # GitHub'dan silinen kaynağı cluster'dan da sil (yedek diski hariç, bkz. backups-disk.yaml)
+    syncOptions:
+      - CreateNamespace=true

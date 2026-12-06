@@ -6,7 +6,8 @@ metadata:
   name: {{ include "resource-name.redmine" . }}-backups
   labels: {{- include "labels.common-to-all-resources" . | nindent 4 }}
   annotations:
-    helm.sh/resource-policy: keep   # chart kaldırılsa bile yedekler silinmez
+    helm.sh/resource-policy: keep                # chart kaldırılsa bile yedekler silinmez (Helm)
+    argocd.argoproj.io/sync-options: Prune=false # Argo CD de bu diski hiçbir zaman silmez
 spec:
   accessModes: [ReadWriteOnce]
   resources:
