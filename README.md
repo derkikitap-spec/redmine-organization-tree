@@ -18,7 +18,7 @@ seed/                       # demo verisi (sadece lokal/demo)
   ldap-people-and-managers.ldif    # sahte kurumun kişileri ve amirleri (30 kişi, 4 seviye), LDAP'a
   redmine-projects-and-tasks.sql   # demo projeleri ve görevleri, Postgres'e
 bin/test                    # testler ve lint (Docker içinde)
-.github/workflows/ci.yml    # CI: lint + test + imaj build
+.github/workflows/ci-lint-test-and-publish-image.yml  # CI (sadece main): lint + test + imajı ghcr.io'ya gönder
 brain/                      # iş kuralları ve teknik kararlar
 ```
 
