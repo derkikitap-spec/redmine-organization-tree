@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Sahte kurumu (ldap/kurum.ldif) lokal OpenLDAP'a yükler.
+# Sahte kurumu (ldap/seed.ldif) lokal OpenLDAP'a yükler.
 # Tekrar çalıştırmak güvenli: zaten olan kayıtlar atlanır.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -9,7 +9,7 @@ docker compose up -d --wait ldap
 
 out=$(docker compose exec -T ldap ldapadd -c -x -H ldap://localhost \
   -D cn=admin,dc=kurum,dc=gov,dc=tr -w "$LDAP_ADMIN_PASSWORD" \
-  < ldap/kurum.ldif 2>&1 || true)
+  < ldap/seed.ldif 2>&1 || true)
 
 total=$(grep -c '^adding new entry' <<<"$out" || true)
 existing=$(grep -c 'Already exists' <<<"$out" || true)

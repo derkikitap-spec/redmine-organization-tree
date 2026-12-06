@@ -37,11 +37,11 @@ docker compose up -d --build
 ### Sahte kurum
 
 ```bash
-bin/ldap-seed   # ldap/kurum.ldif dosyasını dizine yükler (tekrar çalıştırmak güvenli)
+bin/ldap-seed   # sahte kurumu (ldap/seed.ldif) dizine yükler (tekrar çalıştırmak güvenli)
 ```
 
 30 kişi, 4 seviye: Genel Müdür → 3 Daire Başkanı → 6 Şube Müdürü → 20 çalışan. Hiyerarşi `manager` niteliğinde.
-Kullanıcı adları `ldap/kurum.ldif` içinde (ör. `mehmet.demir`, `tolga.sen`, `ayse.yilmaz`, `ali.kurt`).
+Kullanıcı adları `ldap/seed.ldif` içinde (ör. `mehmet.demir`, `tolga.sen`, `ayse.yilmaz`, `ali.kurt`).
 Tüm kullanıcıların şifresi (sadece lokal geliştirme): `Parola123!`
 
 ### Redmine'a LDAP ile giriş
