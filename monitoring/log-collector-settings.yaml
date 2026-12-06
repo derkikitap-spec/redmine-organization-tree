@@ -1,0 +1,47 @@
+# Log toplayıcı (Grafana Alloy): cluster'daki her pod'un console çıktısını okuyup Loki'ye taşır.
+# Uygulama sadece console'a yazar; nereye gittiğini bilmez. Resmi Helm paketi "grafana/alloy" için ayarlar.
+# Kurulum: bin/k8s-install-monitoring
+#
+# Her log satırına şu etiketler eklenir; Grafana'da bunlarla filtrelenir:
+#   namespace (ör. redmine), pod, container, component (ör. redmine, demo-ldap-server)
+alloy:
+  configMap:
+    content: |
+      // 1. Cluster'daki pod'ları bul
+      discovery.kubernetes "pods" {
+        role = "pod"
+      }
+
+      // 2. Her pod'a okunur etiketler ver
+      discovery.relabel "pods" {
+        targets = discovery.kubernetes.pods.targets
+        rule {
+          source_labels = ["__meta_kubernetes_namespace"]
+          target_label  = "namespace"
+        }
+        rule {
+          source_labels = ["__meta_kubernetes_pod_name"]
+          target_label  = "pod"
+        }
+        rule {
+          source_labels = ["__meta_kubernetes_pod_container_name"]
+          target_label  = "container"
+        }
+        rule {
+          source_labels = ["__meta_kubernetes_pod_label_app_kubernetes_io_component"]
+          target_label  = "component"
+        }
+      }
+
+      // 3. Pod'ların console çıktısını oku
+      loki.source.kubernetes "pods" {
+        targets    = discovery.relabel.pods.output
+        forward_to = [loki.write.loki.receiver]
+      }
+
+      // 4. Loki'ye yaz (Loki'nin kapısı: loki-gateway)
+      loki.write "loki" {
+        endpoint {
+          url = "http://loki-gateway.monitoring.svc/loki/api/v1/push"
+        }
+      }
