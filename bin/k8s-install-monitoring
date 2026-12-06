@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# İzleme araçlarını lokal Kubernetes'e, "monitoring" namespace'ine kurar.
+# Hepsi resmi Helm paketleri; ayarları monitoring/ altında; sürümler sabit (her kurulumda aynısı gelsin).
+#   1. Loki → logları saklayan depo
+# Tekrar çalıştırmak güvenli.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+KUBE_CONTEXT="${KUBE_CONTEXT:-orbstack}"
+helm_install_into_monitoring() {
+  helm upgrade --install "$@" --kube-context="$KUBE_CONTEXT" --namespace monitoring --create-namespace --wait --timeout 10m
+}
+
+helm repo add grafana https://grafana.github.io/helm-charts >/dev/null 2>&1 || true
+helm repo update grafana >/dev/null
+
+helm_install_into_monitoring loki grafana/loki --version 7.7.0 --values monitoring/loki-settings.yaml

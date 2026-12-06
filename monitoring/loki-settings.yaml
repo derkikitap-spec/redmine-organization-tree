@@ -1,0 +1,25 @@
+# Loki: logları saklayan depo (sizdeki Graylog'un deposu gibi).
+# Log toplayıcı (Alloy) logları buraya yazar, Grafana buradan okur.
+# Resmi Helm paketi "grafana/loki" için ayarlar. Kurulum: bin/k8s-install-monitoring
+#
+# Demo ayarı: tek pod, loglar pod'un kendi diskinde.
+# Kurumda: loglar object storage'a (S3/MinIO) yazılır ve saklama süresi (ör. 30 gün) belirlenir.
+deploymentMode: SingleBinary
+singleBinary:
+  replicas: 1
+loki:
+  auth_enabled: false            # tek kurum, tek kullanıcı grubu
+  commonConfig:
+    replication_factor: 1
+  storage:
+    type: filesystem
+  useTestSchema: true
+
+# Tek pod modunda kullanılmayan parçalar kapalı
+backend: { replicas: 0 }
+read: { replicas: 0 }
+write: { replicas: 0 }
+chunksCache: { enabled: false }
+resultsCache: { enabled: false }
+lokiCanary: { enabled: false }
+test: { enabled: false }
