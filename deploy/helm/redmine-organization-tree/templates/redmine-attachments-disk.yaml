@@ -1,0 +1,11 @@
+# Görev ekleri (yüklenen dosyalar) için kalıcı disk: pod silinse de dosyalar kalır.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ include "names.redmine" . }}-attachments
+  labels: {{- include "labels.common" . | nindent 4 }}
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: {{ .Values.attachmentsDiskSize }}

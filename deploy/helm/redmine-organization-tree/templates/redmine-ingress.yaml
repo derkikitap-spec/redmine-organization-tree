@@ -2,8 +2,8 @@
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
-  name: {{ include "rot.name" . }}
-  labels: {{- include "rot.labels" . | nindent 4 }}
+  name: {{ include "names.redmine" . }}
+  labels: {{- include "labels.common" . | nindent 4 }}
 spec:
   ingressClassName: {{ .Values.ingress.className }}
   rules:
@@ -14,5 +14,5 @@ spec:
             pathType: Prefix
             backend:
               service:
-                name: {{ include "rot.name" . }}
+                name: {{ include "names.redmine" . }}
                 port: { name: http }

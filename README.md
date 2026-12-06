@@ -37,7 +37,7 @@ docker compose up -d --build
 ### Sahte kurum
 
 ```bash
-bin/ldap-seed   # sahte kurumu (ldap/seed.ldif) dizine yükler (tekrar çalıştırmak güvenli)
+bin/load-ldap-seed   # sahte kurumu (ldap/seed.ldif) dizine yükler (tekrar çalıştırmak güvenli)
 ```
 
 30 kişi, 4 seviye: Genel Müdür → 3 Daire Başkanı → 6 Şube Müdürü → 20 çalışan. Hiyerarşi `manager` niteliğinde.
@@ -47,19 +47,19 @@ Tüm kullanıcıların şifresi (sadece lokal geliştirme): `Parola123!`
 ### Redmine'a LDAP ile giriş
 
 ```bash
-bin/redmine-ldap-setup   # Redmine'a "Kurum dizini" LDAP tanımını yapar (tekrar çalıştırmak güvenli)
-bin/sync                 # dizindeki kişileri ve amirlerini Redmine'a senkronlar (tekrar çalıştırmak güvenli)
+bin/setup-redmine-ldap-connection   # Redmine'a "Kurum dizini" LDAP tanımını yapar (tekrar çalıştırmak güvenli)
+bin/sync-ldap-users                 # dizindeki kişileri ve amirlerini Redmine'a senkronlar (tekrar çalıştırmak güvenli)
 ```
 
 Ardından http://localhost:3000/login adresinde dizindeki herhangi bir kullanıcıyla giriş yapılabilir (ör. `ayse.yilmaz` / `Parola123!`). Redmine kullanıcıyı ilk girişte otomatik oluşturur; şifre Redmine'da saklanmaz, her girişte dizine sorulur.
 
 ### Demo verisi (sadece lokal)
 
-Redmine boş gelir. Demo için 3 proje ve 40 görev `db/demo.sql` dosyasındadır; `bin/sync`'ten sonra, boş bir Redmine'a bir kez yüklenir:
+Redmine boş gelir. Demo için 3 proje ve 40 görev `db/seed-projects-and-tasks.sql` dosyasındadır; `bin/sync-ldap-users`'ten sonra, boş bir Redmine'a bir kez yüklenir:
 
 ```bash
 docker compose exec redmine bundle exec rake redmine:load_default_data REDMINE_LANG=tr   # Redmine'ın hazır verisi: iş tipleri, durumlar, roller
-docker compose exec -T db psql -U redmine -d redmine < db/demo.sql
+docker compose exec -T db psql -U redmine -d redmine < db/seed-projects-and-tasks.sql
 ```
 - Eklenti klasörü container'a bağlı; kod değişiklikleri development modunda yeniden yüklenir.
 

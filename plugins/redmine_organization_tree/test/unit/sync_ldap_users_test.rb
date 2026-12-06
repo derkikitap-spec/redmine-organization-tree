@@ -2,14 +2,14 @@
 
 require_relative '../test_helper'
 
-class SyncFromDirectoryTest < ActiveSupport::TestCase
+class SyncLdapUsersTest < ActiveSupport::TestCase
   fixtures :users, :email_addresses
 
-  # Gerçek dizin yerine sabit bir liste döndüren sahte dizin.
-  FakeDirectory = Struct.new(:people)
+  # Gerçek LDAP yerine sabit bir kişi listesi döndüren sahte okuyucu.
+  FakeLdapPeopleReader = Struct.new(:people)
 
   def setup
-    @source = AuthSourceLdap.create!(name: 'Kurum dizini', host: 'ldap', port: 389,
+    @ldap_auth_source = AuthSourceLdap.create!(name: 'Kurum dizini', host: 'ldap', port: 389,
                                      base_dn: 'ou=people,dc=kurum,dc=gov,dc=tr', attr_login: 'uid')
   end
 
@@ -19,7 +19,7 @@ class SyncFromDirectoryTest < ActiveSupport::TestCase
     ayse = User.find_by_login('ayse.yilmaz')
 
     assert_equal 2, result.created
-    assert_equal @source.id, ayse.auth_source_id
+    assert_equal @ldap_auth_source.id, ayse.auth_source_id
     assert_equal User.find_by_login('mehmet.demir'), Employee.find_by(user: ayse).manager
     assert_nil Employee.find_by(user: User.find_by_login('mehmet.demir')).manager
   end
@@ -85,7 +85,8 @@ class SyncFromDirectoryTest < ActiveSupport::TestCase
   private
 
   def sync(*entries)
-    OrganizationTree::SyncFromDirectory.new(auth_source: @source, directory: FakeDirectory.new(entries)).call
+    OrganizationTree::SyncLdapUsers.new(ldap_auth_source: @ldap_auth_source,
+                                        ldap_people_reader: FakeLdapPeopleReader.new(entries)).call
   end
 
   def person(login, manager: nil, lastname: 'Soyad', title: 'Uzman', mail: "#{login}@kurum.gov.tr")

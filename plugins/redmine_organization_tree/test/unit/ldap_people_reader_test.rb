@@ -49,10 +49,10 @@ class LdapPeopleReaderTest < ActiveSupport::TestCase
   private
 
   def build_reader(entries = [], connection: FakeConnection.new(entries))
-    OrganizationTree::Ldap::PeopleReader.new(auth_source: auth_source, connection: connection)
+    OrganizationTree::Ldap::PeopleReader.new(ldap_auth_source: ldap_auth_source, connection: connection)
   end
 
-  def auth_source
+  def ldap_auth_source
     AuthSourceLdap.new(
       name: 'Kurum dizini', host: 'ldap', port: 389, base_dn: 'ou=people,dc=kurum,dc=gov,dc=tr',
       filter: '(objectClass=inetOrgPerson)', attr_login: 'uid', attr_firstname: 'givenName',

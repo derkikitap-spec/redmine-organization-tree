@@ -1,0 +1,15 @@
+# PostgreSQL, CloudNativePG operatörüyle. Kullanıcı ve şifreyi operatör üretir ("<release>-db-app" Secret'ı).
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: {{ include "names.postgres-cluster" . }}
+  labels: {{- include "labels.common" . | nindent 4 }}
+spec:
+  instances: {{ .Values.postgres.podCount }}
+  imageName: ghcr.io/cloudnative-pg/postgresql:18
+  storage:
+    size: {{ .Values.postgres.diskSize }}
+  bootstrap:
+    initdb:
+      database: redmine
+      owner: redmine

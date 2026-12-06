@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Redmine'a LDAP kimlik doğrulama tanımını yapar (rake redmine_organization_tree:ldap_setup).
+# Redmine'a LDAP kimlik doğrulama tanımını yapar (rake redmine_organization_tree:setup_ldap_connection).
 # Tekrar çalıştırmak güvenli.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
 docker compose up -d --wait db ldap
 docker compose up -d redmine
-docker compose exec -T redmine bundle exec rake redmine_organization_tree:ldap_setup 2>&1 \
+docker compose exec -T redmine bundle exec rake redmine_organization_tree:setup_ldap_connection 2>&1 \
   | grep -v -e 'warning: ostruct' -e 'add ostruct to your Gemfile'

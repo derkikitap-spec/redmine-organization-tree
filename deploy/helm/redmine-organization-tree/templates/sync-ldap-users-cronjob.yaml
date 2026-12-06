@@ -1,0 +1,30 @@
+# Saatte bir kurum dizininden (LDAP/AD) senkron: kişiler ve kim kimin amiri Redmine'a.
+# Önce LDAP tanımını yapar/günceller (values'taki ayarlarla), sonra senkronlar. İkisi de tekrar çalıştırmak için güvenli.
+# Kurulumdan hemen sonra beklemeden çalıştırmak için:
+#   kubectl -n redmine create job --from=cronjob/redmine-sync-ldap-users redmine-sync-ldap-users-now
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: {{ include "names.redmine" . }}-sync-ldap-users
+  labels: {{- include "labels.common" . | nindent 4 }}
+spec:
+  schedule: {{ .Values.syncLdapUsers.schedule | quote }}
+  concurrencyPolicy: Forbid      # önceki senkron bitmeden yenisi başlamaz
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      template:
+        metadata:
+          labels: {{- include "labels.common" . | nindent 12 }}
+        spec:
+          restartPolicy: Never
+          containers:
+            - name: sync-ldap-users
+              image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+              imagePullPolicy: {{ .Values.image.pullPolicy }}
+              env: {{- include "redmine.environment-variables" . | nindent 16 }}
+              # İlk argüman "rake" olmalı: Redmine imajı veritabanı ayar dosyasını o zaman üretiyor.
+              command: [/docker-entrypoint.sh]
+              args: [rake, redmine_organization_tree:setup_ldap_connection, redmine_organization_tree:sync_ldap_users]

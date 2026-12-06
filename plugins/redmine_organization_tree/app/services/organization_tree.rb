@@ -3,5 +3,5 @@
 # Eklentinin servisleri bu namespace altında.
 module OrganizationTree
   # Redmine'daki LDAP tanımının adı; senkron bu tanımı kullanır.
-  DIRECTORY_NAME = 'Kurum dizini'
+  LDAP_AUTH_SOURCE_NAME = 'Kurum dizini'
 end

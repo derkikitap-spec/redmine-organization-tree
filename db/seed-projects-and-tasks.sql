@@ -1,12 +1,12 @@
--- Demo verisi: 3 proje, proje üyelikleri ve 40 görev. SADECE lokal/demo içindir, canlıya yüklenmez.
+-- Seed: demo projeleri, proje üyelikleri ve 40 görev. SADECE lokal/demo içindir, canlıya yüklenmez.
 --
 -- Önce (README'deki sırayla):
---   1. bin/redmine-ldap-setup   → Redmine'a LDAP tanımı
---   2. bin/sync                 → dizindeki 30 kişi users ve employees tablolarına
+--   1. bin/setup-redmine-ldap-connection   → Redmine'a LDAP tanımı
+--   2. bin/sync-ldap-users                 → dizindeki 30 kişi users ve employees tablolarına
 --   3. Redmine'ın hazır Türkçe verisi (iş tipleri, durumlar, roller, öncelikler):
 --      docker compose exec redmine bundle exec rake redmine:load_default_data REDMINE_LANG=tr
 -- Sonra bu dosya:
---   docker compose exec -T db psql -U redmine -d redmine < db/demo.sql
+--   docker compose exec -T db psql -U redmine -d redmine < db/seed-projects-and-tasks.sql
 --
 -- Kişiler id ile değil kullanıcı adıyla (login) bağlanır; id'ler senkronda oluşur.
 -- Görev tarihleri bugüne göre: eksi gün = gecikmiş.
@@ -19,7 +19,7 @@ BEGIN
     RAISE EXCEPTION 'Projeler zaten var; demo verisi boş bir Redmine''a yüklenir.';
   END IF;
   IF NOT EXISTS (SELECT 1 FROM employees) THEN
-    RAISE EXCEPTION 'employees boş; önce bin/sync çalıştırın.';
+    RAISE EXCEPTION 'employees boş; önce bin/sync-ldap-users çalıştırın.';
   END IF;
   IF NOT EXISTS (SELECT 1 FROM trackers) THEN
     RAISE EXCEPTION 'Redmine varsayılan verisi yok; önce load_default_data çalıştırın.';
