@@ -1,0 +1,22 @@
+# Grafana: logları (ve sonra metrikleri) tarayıcıda gösteren ekran. Sizdeki Graylog'un web ekranı gibi.
+# Hiçbir şey saklamaz; Loki'den okuyup gösterir. Resmi Helm paketi "grafana/grafana" için ayarlar.
+# Kurulum: bin/k8s-install-monitoring
+#
+# Adres: http://grafana.k8s.orb.local   Kullanıcı: admin   (şifreyi kurulum script'i yazdırır)
+
+# Tarayıcıdan erişim (cluster'da kurulu nginx üzerinden)
+ingress:
+  enabled: true
+  ingressClassName: nginx
+  hosts: [grafana.k8s.orb.local]
+
+# Grafana açıldığında Loki'yi veri kaynağı olarak hazır bulsun
+datasources:
+  datasources.yaml:
+    apiVersion: 1
+    datasources:
+      - name: Loki
+        type: loki
+        access: proxy
+        url: http://loki-gateway.monitoring.svc
+        isDefault: true

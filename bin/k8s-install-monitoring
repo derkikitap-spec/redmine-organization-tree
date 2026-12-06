@@ -3,6 +3,7 @@
 # Hepsi resmi Helm paketleri; ayarları monitoring/ altında; sürümler sabit (her kurulumda aynısı gelsin).
 #   1. Loki  → logları saklayan depo
 #   2. Alloy → log toplayıcı: pod'ların console çıktısını Loki'ye taşır
+#   3. Grafana → ekran: Loki'deki logları tarayıcıda gösterir (http://grafana.k8s.orb.local)
 # Tekrar çalıştırmak güvenli.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -17,3 +18,8 @@ helm repo update grafana >/dev/null
 
 helm_install_into_monitoring loki grafana/loki --version 7.7.0 --values monitoring/loki-settings.yaml
 helm_install_into_monitoring log-collector grafana/alloy --version 1.16.0 --values monitoring/log-collector-settings.yaml
+helm_install_into_monitoring grafana grafana/grafana --version 10.5.15 --values monitoring/grafana-settings.yaml
+
+echo
+echo "Grafana: http://grafana.k8s.orb.local   Kullanıcı: admin"
+echo "Şifre:   kubectl --context=$KUBE_CONTEXT -n monitoring get secret grafana -o jsonpath='{.data.admin-password}' | base64 -d; echo"
