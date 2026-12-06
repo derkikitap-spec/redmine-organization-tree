@@ -1,10 +1,8 @@
 #!/usr/bin/env bash
-# Kurum dizinini (LDAP) Redmine'a senkronlar: kişiler users'a, kim kimin amiri employees'a.
+# Kurum dizinini (LDAP) Redmine'a senkronlar (rake redmine_organization_tree:sync).
 # Tekrar çalıştırmak güvenli.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-docker compose exec -T redmine bundle exec rails runner '
-  source = AuthSourceLdap.find_by!(name: "Kurum dizini")
-  puts OrganizationTree::SyncFromDirectory.new(auth_source: source).call' 2>&1 \
+docker compose exec -T redmine bundle exec rake redmine_organization_tree:sync 2>&1 \
   | grep -v -e 'warning: ostruct' -e 'add ostruct to your Gemfile'

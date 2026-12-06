@@ -32,7 +32,7 @@ services:
       REDMINE_DB_PASSWORD: ${POSTGRES_PASSWORD}
       REDMINE_SECRET_KEY_BASE: ${REDMINE_SECRET_KEY_BASE:?.env içinde REDMINE_SECRET_KEY_BASE tanımlı olmalı}
       REDMINE_PLUGINS_MIGRATE: "1"      # açılışta eklenti migration'larını çalıştırır
-      # Redmine'ın LDAP tanımı için (bkz. scripts/ldap_auth_source.rb)
+      # Redmine'ın LDAP tanımı için (bkz. rake redmine_organization_tree:ldap_setup)
       LDAP_HOST: ldap
       LDAP_PORT: "389"
       LDAP_BASE_DN: ou=people,dc=kurum,dc=gov,dc=tr
@@ -41,7 +41,6 @@ services:
     volumes:
       - redmine-files:/usr/src/redmine/files
       - ./plugins/redmine_organization_tree:/usr/src/redmine/plugins/redmine_organization_tree
-      - ./scripts:/usr/src/redmine/scripts:ro
     ports:
       - "127.0.0.1:3000:3000"
 
